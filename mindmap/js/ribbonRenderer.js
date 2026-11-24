@@ -20,7 +20,7 @@
 var RibbonRenderer = (function () {
   'use strict';
 
-  var SMALL_GROUP_SIZE = 3;
+  var SMALL_GROUP_SIZE = 2;
 
   // Активация вкладки и список переключаемых вкладок последнего init() — нужны
   // collapseEmpty()/ensureActiveTabVisible() при смене режима «только для чтения».
@@ -123,6 +123,11 @@ var RibbonRenderer = (function () {
     var inner = document.createElement('div');
     inner.className = 'ribbon-group__content';
     inner.appendChild(renderGroupRow(group.content));
+
+    var label = document.createElement('span');
+    label.className = 'ribbon-group__label';
+    label.textContent = group.name;
+    inner.appendChild(label);
 
     wrap.appendChild(inner);
     return wrap;
