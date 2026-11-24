@@ -155,7 +155,7 @@ var Help = (function () {
       '</a>';
 
     panelEl.innerHTML =
-      headerHtml('СПРАВКА', false) +
+      headerHtml('Справка', false) +
       '<div class="test-body">' +
         '<div class="help-card-list">' + cardsHtml + '</div>' +
         '<div class="help-card-list help-card-list--files">' + filesHtml + '</div>' +

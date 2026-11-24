@@ -97,8 +97,8 @@ h1 {
 }
 
 .ribbon-undo-redo__btn img {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   display: block;
 }
 
@@ -126,6 +126,9 @@ h1 {
 .ribbon-tab--active {
   color: var(--ribbon-label-color, #323130);
   background: var(--root-color, #f3f3f3);
+  border-top: 1px solid var(--ribbon-divider-color, #d2d2d2);
+  border-left: 1px solid var(--ribbon-divider-color, #d2d2d2);
+  border-right: 1px solid var(--ribbon-divider-color, #d2d2d2);
 }
 
 /* Вкладка-меню (nonSwitching в ribbonConfig.js, напр. "ФАЙЛ"): НЕ переключает
@@ -163,6 +166,7 @@ h1 {
   flex: 0 0 auto;
   background: var(--root-color, #f3f3f3);
   scrollbar-width: thin;
+  min-height: 96px;
 }
 
 /* ribbonRenderer.js держит в DOM все вкладки одновременно и переключает
@@ -204,7 +208,7 @@ h1 {
 .ribbon-group__row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   flex: 1 0 0;
 }
 
@@ -228,11 +232,11 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 98px;
-  height: 98px;
+  min-width: 64px;
+  height: 64px;
   flex: 0 0 auto;
   padding: 6px 4px 4px;
-  background: var(--ribbon-btn-bg, #f5f5f5);
+  background: var(--ribbon-btn-bg, transparent);
   border: 1px solid var(--ribbon-btn-border);
   border-radius: var(--radius-button);
   cursor: pointer;
@@ -253,8 +257,8 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 32px;
+  height: 32px;
 }
 
 .ribbon-btn__icon img {
@@ -314,7 +318,7 @@ h1 {
   flex-direction: column;
   justify-content: center;
   gap: 4px;
-  height: 98px;
+  min-height: 84px;
   width: max-content;
   flex: 0 0 auto;
 }
@@ -323,10 +327,10 @@ h1 {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 6px;
-  height: 30px;
+  gap: 2px;
+  height: 24px;
   padding: 0 8px;
-  background: var(--ribbon-btn-bg, #f5f5f5);
+  background: var(--ribbon-btn-bg, transparent);
   border: 1px solid var(--ribbon-btn-border);
   border-radius: var(--radius-button);
   cursor: pointer;
@@ -916,7 +920,7 @@ h1 {
   outline: 1px solid var(--node-border-color, #4a90d9);
   border-radius: var(--radius-ui);
   background: var(--editing-bg, rgba(255, 255, 255, 0.85));
-  padding: 2px 4px;
+  padding: 0px 4px;
   user-select: text;
 }
 
@@ -1790,7 +1794,7 @@ body.mm-resizing .panel-resize-handle {
 
 .side-view__title {
   flex: 1 1 auto;
-  font: 600 16px/1.2 var(--font-family-base);
+  font: var(--type-panel-title);
   color: var(--notes-title-color, #1f2937);
 }
 
@@ -1941,7 +1945,7 @@ body.mm-resizing .panel-resize-handle {
   height: 28px;
   padding: 4px;
   border: 1px solid var(--ribbon-btn-border, transparent);
-  background: var(--ribbon-btn-bg, #f5f5f5);
+  background: var(--ribbon-btn-bg, transparent);
   border-radius: var(--radius-button);
   cursor: pointer;
   font-size: 13px;
@@ -2196,7 +2200,7 @@ body.mm-resizing .panel-resize-handle {
   width: 32px;
   height: 30px;
   border: 1px solid var(--ribbon-btn-border, transparent);
-  background: var(--ribbon-btn-bg, #f5f5f5);
+  background: var(--ribbon-btn-bg, transparent);
   border-radius: var(--radius-button);
   cursor: pointer;
 }

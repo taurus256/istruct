@@ -143,11 +143,11 @@ document.addEventListener('DOMContentLoaded', function () {
   // относительно Storage.load()/Render.init() не важен, важно только что
   // сама RibbonRenderer.init() выше уже отрисовала кнопку вкладки.
   if (typeof FilesPanel !== 'undefined') {
-    var filesTabBtn = document.querySelector('.ribbon-tab[data-tab-name="ФАЙЛ"]');
+    var filesTabBtn = document.querySelector('.ribbon-tab[data-tab-name="Файл"]');
     if (filesTabBtn) {
       FilesPanel.init({ tabBtnEl: filesTabBtn });
       document.addEventListener('ribbon:nonswitching-tab-click', function (e) {
-        if (e.detail && e.detail.tabName === 'ФАЙЛ') {
+        if (e.detail && e.detail.tabName === 'Файл') {
           ActionManager.run('files_panel');
         }
       });

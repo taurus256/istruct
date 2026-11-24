@@ -52,12 +52,12 @@
 var RibbonConfig = {
   tabs: [
     {
-      name: 'ФАЙЛ',
+      name: 'Файл',
       nonSwitching: true,
       groups: []
     },
     {
-      name: 'РЕДАКТИРОВАНИЕ',
+      name: 'Редактирование',
       groups: [
         {
           name: 'Добавить',
@@ -100,7 +100,7 @@ var RibbonConfig = {
       ]
     },
 {
-      name: 'ВИД',
+      name: 'Вид',
       groups: [
         {
           name: 'Показать',
@@ -118,7 +118,7 @@ var RibbonConfig = {
       ]
     },
     {
-      name: 'СХЕМА',
+      name: 'Схема',
       groups: [
         {
           name: 'Схема',
