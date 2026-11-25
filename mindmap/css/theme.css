@@ -356,8 +356,7 @@
   background: var(--root-bg);
   color: var(--root-color);
   border-color: var(--root-bg);
-  padding: 12px 24px;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   box-shadow: var(--root-shadow);
 }
