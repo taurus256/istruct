@@ -107,7 +107,7 @@ var Render = (function () {
 
   function centerScheme() {
     if (panGeometry) {
-      setScrollPosition(panGeometry.rootCenterX, panGeometry.rootCenterY);
+      setScrollPosition(panGeometry.centerX, panGeometry.centerY);
     }
   }
 
@@ -135,14 +135,10 @@ var Render = (function () {
     // Крайние позиции окна оставляют 20% схемы по оси, если столько влезает.
     var visibleX = Math.min(width, (right - left) * 0.2);
     var visibleY = Math.min(height, (bottom - top) * 0.2);
-    var rootCenter = getZoomOrigin();
-    var rootCenterX = Math.round(rootCenter.x - width / 2);
-    var rootCenterY = Math.round(rootCenter.y - height / 2);
-    // У длинной односторонней ветви центрирование корня может выходить за обычный предел.
-    var minX = Math.min(rootCenterX, Math.ceil(left - width + visibleX));
-    var minY = Math.min(rootCenterY, Math.ceil(top - height + visibleY));
-    var maxX = Math.max(rootCenterX, Math.floor(right - visibleX));
-    var maxY = Math.max(rootCenterY, Math.floor(bottom - visibleY));
+    var minX = Math.ceil(left - width + visibleX);
+    var minY = Math.ceil(top - height + visibleY);
+    var maxX = Math.max(minX, Math.floor(right - visibleX));
+    var maxY = Math.max(minY, Math.floor(bottom - visibleY));
     var regions = boxes.map(function (box) {
       return {
         left: Math.max(minX, Math.ceil(box.left - width + 1)),
@@ -155,7 +151,8 @@ var Render = (function () {
     });
     panGeometry = {
       minX: minX, minY: minY, maxX: maxX, maxY: maxY, regions: regions,
-      rootCenterX: rootCenterX, rootCenterY: rootCenterY
+      centerX: (left + right - width) / 2,
+      centerY: (top + bottom - height) / 2
     };
     canvasEl.style.width = (width + maxX - minX) + 'px';
     canvasEl.style.height = (height + maxY - minY) + 'px';
