@@ -377,7 +377,7 @@ h1 {
   display: flex;
   align-items: stretch;
   gap: 8px;
-  padding: 4px 16px;
+  padding: 2px 16px;
   background: var(--toolbar-bg, #f3f3f3);
   border-top: 1px solid var(--status-bar-border, #d2d2d2);
   font-size: 12px;
@@ -734,7 +734,7 @@ h1 {
      существующей веткой в этом направлении — клик по кнопке в панели мог
      попадать на соседний узел вместо root (см. также order у .mm-row-up/
      .mm-row-down/.mm-zone-right и комментарий про DOM-порядок в renderAll). */
-  margin: 32px 56px;
+  margin: 24px 24px;
   flex: 0 0 auto;
   order: 1;
 }
@@ -746,7 +746,7 @@ h1 {
 .mm-node-wrap {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 24px;
   /* pointer-events:none на структурном scaffolding: .mm-node-wrap — большой
      сплошной flex-прямоугольник (узел + всё поддерево + gap'ы), и при ручном
      смещении ветви (data.offset через transform) он визуально наезжает на
