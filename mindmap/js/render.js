@@ -622,6 +622,7 @@ var Render = (function () {
     commentEls = {};
 
     var root = Model.getRoot();
+    document.title = root ? 'iStruct - ' + (root.text || 'Без названия') : 'iStruct';
     if (!root) {
       return;
     }
