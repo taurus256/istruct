@@ -70,22 +70,13 @@ document.addEventListener('DOMContentLoaded', function () {
     window.runStorageSelfTest = StorageSelfTest.run;
   }
 
-  /* ============ Индикатор масштаба и кнопка сброса в статус-баре ============
-     Индикатор показывает текущий масштаб в %, кнопка сброса всегда занимает
-     своё место в статус-баре (не скрывается — не дёргает высоту полосы),
-     но при масштабе 100% становится disabled и её текст очищается. */
+  /* ============ Индикатор масштаба в статус-баре ============ */
   var zoomLabel = document.getElementById('status-zoom');
-  var zoomResetBtn = document.getElementById('btn-zoom-reset');
 
   function updateZoomIndicator(z) {
     var percent = Math.round(z * 100);
     if (zoomLabel) {
       zoomLabel.textContent = 'Масштаб: ' + percent + '%';
-    }
-    if (zoomResetBtn) {
-      var isDefaultZoom = (percent === 100);
-      zoomResetBtn.disabled = isDefaultZoom;
-      zoomResetBtn.textContent = isDefaultZoom ? '' : 'Вернуть';
     }
   }
 
@@ -121,8 +112,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  // Клики Undo/Redo (data-action edit_undo/edit_redo) и «Вернуть» в статус-баре
-  // (scheme_zoom_reset) идут через ActionManager — см. «Обработчики действий».
+  // Клики Undo/Redo и кнопок статус-бара идут через ActionManager.
   if (typeof Undo !== 'undefined') {
     Undo.setOnChange(updateUndoRedoButtons);
     updateUndoRedoButtons();
@@ -414,6 +404,9 @@ document.addEventListener('DOMContentLoaded', function () {
     },
     scheme_zoom_reset: function () {
       Zoom.reset();
+    },
+    scheme_center: function () {
+      Render.centerScheme();
     },
     node_add_text: addChildOfType('main'),
     node_add_test: addChildOfType('test'),

@@ -101,9 +101,9 @@
   <span class="ribbon-divider status-bar__divider"></span>
   <span id="status-lock" class="status-bar__lock" title="Функции редактирования для этой схемы ограничены" hidden><img src="assets/icons/small/lock.svg" alt=""><span class="status-bar__lock-text">Только аннотирование</span></span>
   <span class="ribbon-divider status-bar__divider" id="status-lock-divider" hidden></span>
-  <span id="status-zoom" class="status-bar__label" title="Изменить: Ctrl+колесо мыши, либо Alt + '+'/'-' - изменить, Alt + 0 - вернуть  ">Масштаб: 100%</span>
+  <button id="status-zoom" type="button" class="status-bar__button" data-action="scheme_zoom_reset" title="Вернуть масштаб 100% (Alt+0)">Масштаб: 100%</button>
   <span class="ribbon-divider status-bar__divider"></span>
-  <button id="btn-zoom-reset" type="button" class="status-bar__reset" data-action="scheme_zoom_reset" disabled></button>
+  <button type="button" class="status-bar__button" data-action="scheme_center">Центрировать</button>
 </div>
 
 <!-- Порядок подключения важен: каждый следующий файл использует объекты, объявленные предыдущими -->

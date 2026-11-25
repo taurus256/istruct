@@ -105,6 +105,12 @@ var Render = (function () {
     container.scrollTop = (nearest ? nearest.y : y) - g.minY;
   }
 
+  function centerScheme() {
+    if (panGeometry) {
+      setScrollPosition(panGeometry.centerX, panGeometry.centerY);
+    }
+  }
+
   function updatePanGeometry(position) {
     if (!canvasLayoutEl || !container.clientWidth || !container.clientHeight) {
       return;
@@ -143,7 +149,11 @@ var Render = (function () {
     }).filter(function (r) {
       return r.left <= r.right && r.top <= r.bottom;
     });
-    panGeometry = { minX: minX, minY: minY, maxX: maxX, maxY: maxY, regions: regions };
+    panGeometry = {
+      minX: minX, minY: minY, maxX: maxX, maxY: maxY, regions: regions,
+      centerX: (left + right - width) / 2,
+      centerY: (top + bottom - height) / 2
+    };
     canvasEl.style.width = (width + maxX - minX) + 'px';
     canvasEl.style.height = (height + maxY - minY) + 'px';
     canvasLayoutEl.style.left = -minX + 'px';
@@ -1904,6 +1914,7 @@ var Render = (function () {
     getZoomOrigin: getZoomOrigin,
     getScrollPosition: getScrollPosition,
     setScrollPosition: setScrollPosition,
+    centerScheme: centerScheme,
     whenGeometrySettled: whenGeometrySettled
   };
 })();

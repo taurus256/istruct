@@ -86,8 +86,8 @@ var Actions = [
   // поэтому сразу 24px-ассет в icon, как у node_comment/node_reset_position выше.
   { id: 'scheme_zoom_in', name: 'Увеличить', icon: 'assets/icons/small/zoom-in.svg', lockedAvailable: true },
   { id: 'scheme_zoom_out', name: 'Уменьшить', icon: 'assets/icons/small/zoom-out.svg', lockedAvailable: true },
-  // Кнопка «Вернуть» в статус-баре и Alt+0.
-  { id: 'scheme_zoom_reset', name: 'Вернуть', lockedAvailable: true },
+  { id: 'scheme_zoom_reset', name: 'Вернуть масштаб 100%', lockedAvailable: true },
+  { id: 'scheme_center', name: 'Центрировать', lockedAvailable: true },
 
   // ---- Действия панели ФАЙЛ (см. ButtonPanels.files/buttonPanel.js,
   // filesPanel.js) — ДРУГОЕ действие, чем file_import_json/scheme_import
