@@ -47,19 +47,16 @@ var Zoom = (function () {
     if (newZoom === oldZoom) {
       return; // упёрлись в границу или зум не изменился — ничего не делаем
     }
-    // Точка контента под якорем в НАТУРАЛЬНЫХ координатах (до масштаба):
-    // видимая координата + скролл, делённые на старый зум. scrollLeft/scrollTop
-    // у zoom-контейнера — в тех же (масштабированных) единицах, что и viewX*zoom,
-    // поэтому деление на oldZoom переводит точку в натуральную систему контента.
-    var contentX = (viewX + container.scrollLeft) / oldZoom;
-    var contentY = (viewY + container.scrollTop) / oldZoom;
+    var before = Render.getScrollPosition();
+    var oldOrigin = Render.getZoomOrigin();
+    var contentX = (viewX + before.x - oldOrigin.x) / oldZoom;
+    var contentY = (viewY + before.y - oldOrigin.y) / oldZoom;
 
     Render.setZoom(newZoom);
 
-    // Корректируем скролл так, чтобы та же точка контента осталась под якорем:
-    // новый scroll = contentX * newZoom - viewX (и аналогично по Y).
-    container.scrollLeft = contentX * newZoom - viewX;
-    container.scrollTop = contentY * newZoom - viewY;
+    var origin = Render.getZoomOrigin();
+    Render.setScrollPosition(origin.x + contentX * newZoom - viewX,
+      origin.y + contentY * newZoom - viewY);
 
     persist(newZoom);
   }

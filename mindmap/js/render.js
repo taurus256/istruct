@@ -47,6 +47,114 @@ var Render = (function () {
   // когда пустой комментарий ещё не был в DOM).
   var pendingCommentEditId = null;
   var connectorsRaf = null;
+  var canvasEl = null;
+  var canvasLayoutEl = null;
+  var panGeometry = null;
+  var layoutObserver = null;
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  // Координаты без запаса: прежняя система прокрутки, используемая в pan и зуме.
+  function getScrollPosition() {
+    return panGeometry ? {
+      x: container.scrollLeft + panGeometry.minX,
+      y: container.scrollTop + panGeometry.minY
+    } : { x: 0, y: 0 };
+  }
+
+  // Flex-центрирование меняет начало схемы при изменении масштаба.
+  function getZoomOrigin() {
+    var root = Model.getRoot();
+    var body = root && nodeBodyEls[root.id];
+    if (!body) {
+      return { x: 0, y: 0 };
+    }
+    var rect = body.getBoundingClientRect();
+    var origin = canvasLayoutEl.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2 - origin.left,
+      y: rect.top + rect.height / 2 - origin.top };
+  }
+
+  function setScrollPosition(x, y) {
+    var g = panGeometry;
+    if (!g) {
+      return;
+    }
+    x = clamp(x, g.minX, g.maxX);
+    y = clamp(y, g.minY, g.maxY);
+    var nearest = null;
+    var distance = Infinity;
+    // В углу габаритов может не быть узлов. Найти ближайшую позицию, в
+    // которой в кадре есть хотя бы небольшой фрагмент реального узла.
+    for (var i = 0; i < g.regions.length; i++) {
+      var r = g.regions[i];
+      var nx = clamp(x, r.left, r.right);
+      var ny = clamp(y, r.top, r.bottom);
+      var d = (nx - x) * (nx - x) + (ny - y) * (ny - y);
+      if (d < distance) {
+        nearest = { x: nx, y: ny };
+        distance = d;
+        if (d === 0) {
+          break;
+        }
+      }
+    }
+    container.scrollLeft = (nearest ? nearest.x : x) - g.minX;
+    container.scrollTop = (nearest ? nearest.y : y) - g.minY;
+  }
+
+  function updatePanGeometry(position) {
+    if (!canvasLayoutEl || !container.clientWidth || !container.clientHeight) {
+      return;
+    }
+    position = position || getScrollPosition();
+    var width = container.clientWidth;
+    var height = container.clientHeight;
+    canvasLayoutEl.style.width = width + 'px';
+    canvasLayoutEl.style.height = height + 'px';
+    var origin = canvasLayoutEl.getBoundingClientRect();
+    var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    var boxes = Object.keys(nodeBodyEls).map(function (id) {
+      var r = nodeBodyEls[id].getBoundingClientRect();
+      var box = { left: r.left - origin.left, top: r.top - origin.top,
+        right: r.right - origin.left, bottom: r.bottom - origin.top };
+      left = Math.min(left, box.left);
+      top = Math.min(top, box.top);
+      right = Math.max(right, box.right);
+      bottom = Math.max(bottom, box.bottom);
+      return box;
+    });
+    // Крайние позиции окна оставляют 20% схемы по оси, если столько влезает.
+    var visibleX = Math.min(width, (right - left) * 0.2);
+    var visibleY = Math.min(height, (bottom - top) * 0.2);
+    var minX = Math.ceil(left - width + visibleX);
+    var minY = Math.ceil(top - height + visibleY);
+    var maxX = Math.max(minX, Math.floor(right - visibleX));
+    var maxY = Math.max(minY, Math.floor(bottom - visibleY));
+    var regions = boxes.map(function (box) {
+      return {
+        left: Math.max(minX, Math.ceil(box.left - width + 1)),
+        top: Math.max(minY, Math.ceil(box.top - height + 1)),
+        right: Math.min(maxX, Math.floor(box.right - 1)),
+        bottom: Math.min(maxY, Math.floor(box.bottom - 1))
+      };
+    }).filter(function (r) {
+      return r.left <= r.right && r.top <= r.bottom;
+    });
+    panGeometry = { minX: minX, minY: minY, maxX: maxX, maxY: maxY, regions: regions };
+    canvasEl.style.width = (width + maxX - minX) + 'px';
+    canvasEl.style.height = (height + maxY - minY) + 'px';
+    canvasLayoutEl.style.left = -minX + 'px';
+    canvasLayoutEl.style.top = -minY + 'px';
+    setScrollPosition(position.x, position.y);
+  }
+
+  function onViewportResize() {
+    updatePanGeometry();
+    scheduleConnectorsUpdate();
+  }
 
   function init(rootContainer) {
     container = rootContainer;
@@ -55,29 +163,16 @@ var Render = (function () {
     // Пересчитываем коннекторы при изменении размеров контейнера
     // (например, при разворачивании/сворачивании ветвей или ресайзе окна).
     if (typeof ResizeObserver !== 'undefined') {
-      var ro = new ResizeObserver(function () {
-        scheduleConnectorsUpdate();
-      });
-      ro.observe(container);
+      layoutObserver = new ResizeObserver(onViewportResize);
+      layoutObserver.observe(container);
     }
-    window.addEventListener('resize', scheduleConnectorsUpdate);
+    window.addEventListener('resize', onViewportResize);
 
-    // Панорамирование/скролл контейнера: раньше здесь ошибочно
-    // предполагалось, что getBoundingClientRect() узлов и контейнера
-    // смещаются одинаково при внутреннем скролле, поэтому их разница не
-    // меняется. Это НЕВЕРНО: containerRect (позиция самого #mindmap-root
-    // на странице) не меняется при scrollLeft/scrollTop контейнера, а
-    // rect узлов внутри — меняется, поэтому разница зависела от текущей
-    // прокрутки. После фикса renderConnectors() координаты линий приведены
-    // к системе координат КОНТЕНТА (не видимой области) через
-    // toContentX/toContentY, которые компенсируют scrollLeft/scrollTop —
-    // поэтому сами линии больше не «уезжают» при скролле и пересчёт по
-    // событию scroll строго не обязателен для корректности (SVG и узлы
-    // скроллятся синхронно как обычные позиционированные потомки контента).
-    // Оставляем подписку как дополнительную защёлку на случай, если размер
-    // контента (scrollWidth/scrollHeight) изменился без ResizeObserver-события
-    // (например, контент раскрылся ровно во время скролла) — цена дешёвая.
-    container.addEventListener('scroll', scheduleConnectorsUpdate);
+    // Нативный скролл соблюдает границы по осям, но не знает о пустых углах.
+    container.addEventListener('scroll', function () {
+      var position = getScrollPosition();
+      setScrollPosition(position.x, position.y);
+    });
 
     // Ручное позиционирование: drop на свободном месте контейнера (не на
     // другом узле — тот сценарий уже обрабатывается attachHandlers()/onDrop
@@ -370,11 +465,9 @@ var Render = (function () {
       dy = nodeRect.bottom - contRect.bottom;
     }
 
-    if (dx !== 0) {
-      container.scrollLeft += dx;
-    }
-    if (dy !== 0) {
-      container.scrollTop += dy;
+    if (dx !== 0 || dy !== 0) {
+      var position = getScrollPosition();
+      setScrollPosition(position.x + dx, position.y + dy);
     }
   }
 
@@ -505,7 +598,15 @@ var Render = (function () {
     if (!container) {
       return;
     }
+    var position = getScrollPosition();
+    if (layoutObserver && rowMiddleEl) {
+      layoutObserver.unobserve(rowMiddleEl);
+    }
+    rowMiddleEl = null;
     container.innerHTML = '';
+    canvasEl = null;
+    canvasLayoutEl = null;
+    panGeometry = null;
     nodeEls = {};
     nodeBodyEls = {};
     commentEls = {};
@@ -580,7 +681,15 @@ var Render = (function () {
       }
     });
 
-    container.appendChild(rowMiddle);
+    canvasEl = document.createElement('div');
+    canvasEl.className = 'mm-canvas';
+    canvasLayoutEl = document.createElement('div');
+    canvasLayoutEl.className = 'mm-canvas-layout';
+    canvasLayoutEl.style.width = container.clientWidth + 'px';
+    canvasLayoutEl.style.height = container.clientHeight + 'px';
+    canvasLayoutEl.appendChild(rowMiddle);
+    canvasEl.appendChild(canvasLayoutEl);
+    container.appendChild(canvasEl);
 
     // Компенсируем «отрицательное» смещение контента от ручных offset'ов
     // (см. compensateNegativeOffsets) — чтобы узлы, сдвинутые вверх/влево,
@@ -591,8 +700,11 @@ var Render = (function () {
     // DOM уже на месте, чтобы он лежал сверху и покрывал весь контейнер.
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'mm-connectors');
-    container.appendChild(svg);
-
+    canvasEl.appendChild(svg);
+    updatePanGeometry(position);
+    if (layoutObserver) {
+      layoutObserver.observe(rowMiddle);
+    }
     scheduleConnectorsUpdate();
 
     // Если был запрошен автостарт редактирования комментария (например,
@@ -1314,7 +1426,7 @@ var Render = (function () {
     // Панели существуют в DOM всегда (видимость переключается CSS), поэтому
     // их геометрия корректна независимо от текущего hover/selected.
     function measureMin() {
-      var cr = container.getBoundingClientRect();
+      var cr = canvasLayoutEl.getBoundingClientRect();
       var mnX = Infinity;
       var mnY = Infinity;
       function consider(el) {
@@ -1322,8 +1434,8 @@ var Render = (function () {
           return;
         }
         var r = el.getBoundingClientRect();
-        var x = r.left - cr.left + container.scrollLeft;
-        var y = r.top - cr.top + container.scrollTop;
+        var x = r.left - cr.left;
+        var y = r.top - cr.top;
         if (x < mnX) { mnX = x; }
         if (y < mnY) { mnY = y; }
       }
@@ -1579,6 +1691,7 @@ var Render = (function () {
     }
     connectorsSettling = false;
     setOffsetNodesHidden(false);
+    updatePanGeometry();
     renderConnectors(); // перерисовать: коннекторы смещённых узлов теперь видимы
     flushSettledCallbacks();
   }
@@ -1656,54 +1769,14 @@ var Render = (function () {
       return;
     }
 
-    // ВАЖНО: сбрасываем размер SVG ДО измерения scrollWidth/scrollHeight.
-    // SVG сам является абсолютным элементом внутри #mindmap-root и его
-    // собственные width/height ВНОСЯТ ВКЛАД в scrollWidth/scrollHeight
-    // контейнера. Если этого не сделать, при уменьшении дерева (zoom out)
-    // scrollWidth не может опуститься ниже размера SVG, зафиксированного на
-    // предыдущем (более крупном) рендере — «храповик»: scrollWidth только
-    // растёт, появляется пустое место справа/снизу, а зум-к-якорю (см.
-    // zoom.js) считает scrollLeft относительно раздутой области и уводит
-    // схему из центра. Обнуление SVG перед чтением scrollWidth даёт
-    // истинный размер контента (только дерево).
     svg.innerHTML = '';
-    svg.style.width = '0';
-    svg.style.height = '0';
-    svg.setAttribute('width', 0);
-    svg.setAttribute('height', 0);
+    var canvasRect = canvasEl.getBoundingClientRect();
 
-    var containerRect = container.getBoundingClientRect();
-    // SVG должен покрывать ВЕСЬ прокручиваемый контент, а не только видимую
-    // область: containerRect.width/height (getBoundingClientRect()) — это
-    // размер viewport контейнера (аналог clientWidth/clientHeight), а не
-    // scrollWidth/scrollHeight. Если дерево узлов больше видимой области
-    // (а при overflow:auto так и есть), SVG с размером видимой области
-    // физически не может покрыть узлы за пределами исходно видимого куска.
-    var contentWidth = container.scrollWidth;
-    var contentHeight = container.scrollHeight;
-    svg.setAttribute('width', contentWidth);
-    svg.setAttribute('height', contentHeight);
-    // Явно задаём CSS-размер бокса через style, а не только атрибуты
-    // width/height: у SVG без viewBox фактический CSS-размер бокса (из
-    // CSS, в т.ч. потенциального inset/width) должен совпадать с атрибутами
-    // width/height, иначе браузер трактует их как систему координат и
-    // масштабирует/искажает содержимое под фактический CSS-размер. Ставим
-    // style.width/height напрямую, чтобы 1 SVG-юнит гарантированно был равен
-    // 1 CSS-пикселю независимо от CSS-правил в layout.css.
-    svg.style.width = contentWidth + 'px';
-    svg.style.height = contentHeight + 'px';
-
-    // Переводит viewport-координату (из getBoundingClientRect()) в систему
-    // координат, привязанную к КОНТЕНТУ контейнера (т.е. не зависящую от
-    // текущего scrollLeft/scrollTop) — прибавляем обратно текущий скролл,
-    // который getBoundingClientRect() «вычитает» неявно. Благодаря этому
-    // координаты линий остаются верными независимо от момента скролла между
-    // вызовами renderConnectors().
     function toContentX(clientX) {
-      return clientX - containerRect.left + container.scrollLeft;
+      return clientX - canvasRect.left;
     }
     function toContentY(clientY) {
-      return clientY - containerRect.top + container.scrollTop;
+      return clientY - canvasRect.top;
     }
 
     Object.keys(nodeEls).forEach(function (id) {
@@ -1796,6 +1869,7 @@ var Render = (function () {
     if (rowMiddleEl) {
       rowMiddleEl.style.zoom = clamped;
     }
+    updatePanGeometry();
     scheduleConnectorsUpdate();
     if (onZoomChange) {
       onZoomChange(clamped);
@@ -1827,6 +1901,9 @@ var Render = (function () {
     openNotePanel: openNotePanel,
     setZoom: setZoom,
     getZoom: getZoom,
+    getZoomOrigin: getZoomOrigin,
+    getScrollPosition: getScrollPosition,
+    setScrollPosition: setScrollPosition,
     whenGeometrySettled: whenGeometrySettled
   };
 })();

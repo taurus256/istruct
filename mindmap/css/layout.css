@@ -520,8 +520,8 @@ h1 {
   flex: 1 1 auto;
   width: 100%;
   min-height: 0; /* без этого flex-item не может стать меньше содержимого и скролл не появится */
-  padding: 24px;
   overflow: auto;
+  overflow-anchor: none;
   cursor: grab;
   /* Предотвращает выделение текста на пустом фоне контейнера (defense in
      depth к preventDefault() в pan.js onMouseDown) — без активного выделения текста
@@ -550,6 +550,22 @@ h1 {
      Скролл overflow:auto продолжает работать (колесо мыши, pan.js), просто
      без видимой дорожки/бегунка — см. ::-webkit-scrollbar ниже. */
   scrollbar-width: none;
+}
+
+/* Только канва задаёт нативный диапазон прокрутки. */
+.mm-canvas {
+  position: relative;
+  flex: none;
+  overflow: clip;
+}
+
+.mm-canvas-layout {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 24px;
 }
 
 .mindmap-root::-webkit-scrollbar {
@@ -814,15 +830,11 @@ h1 {
   position: absolute;
   /* Было inset:0 (top/right/bottom/left:0), что задаёт CSS-размер бокса
      равным размеру видимой области containing block (видимая область
-     #mindmap-root), а НЕ со всем скроллируемым контентом (scrollWidth/scrollHeight).
-     render.js теперь ставит атрибуты width/height и стили style.width/height
-     равными scrollWidth/scrollHeight — с inset:0 это конфликтовало бы с фактическим
-     CSS-размером бокса (ограниченным видимой областью), что привело бы к
-     обрезанию/масштабированию содержимого. Задаём только точку отсчёта
-     (top:0; left:0 относительно position:relative #mindmap-root) — фактический
-     размер бокса берётся из style.width/style.height, которые ставит JS. */
+     #mindmap-root). Теперь containing block — вся .mm-canvas. */
   top: 0;
   left: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   /* z-index: -1 здесь опасен: он помещает SVG НИЖЕ ближайшего
      созданного стекинг-контекста выше по дереву (например, если body/html
