@@ -1876,7 +1876,7 @@ body.mm-resizing .panel-resize-handle {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 4px 16px;
   border-bottom: 1px solid var(--notes-inner-border, #e5e7eb);
   flex: 0 0 auto;
 }
