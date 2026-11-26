@@ -61,7 +61,7 @@ h1 {
   display: flex;
   align-items: start;
   flex: 0 0 auto;
-  background-color:  var(--toolbar-bg);
+  background-color: var(--ribbon-tabs-bg, var(--toolbar-bg));
 }
 
 /* Строка вкладок (раньше тулбар состоял сразу из групп). */
@@ -125,7 +125,7 @@ h1 {
 
 .ribbon-tab--active {
   color: var(--ribbon-label-color, #323130);
-  background: var(--root-color, #f3f3f3);
+  background: var(--ribbon-content-bg, var(--root-color, #f3f3f3));
   border-top: 1px solid var(--ribbon-divider-color, #d2d2d2);
   border-left: 1px solid var(--ribbon-divider-color, #d2d2d2);
   border-right: 1px solid var(--ribbon-divider-color, #d2d2d2);
@@ -164,7 +164,7 @@ h1 {
   padding: 4px 8px 4px;
   overflow-x: auto;
   flex: 0 0 auto;
-  background: var(--root-color, #f3f3f3);
+  background: var(--ribbon-content-bg, var(--root-color, #f3f3f3));
   scrollbar-width: thin;
   min-height: 96px;
 }
