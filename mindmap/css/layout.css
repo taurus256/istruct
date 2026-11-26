@@ -442,8 +442,8 @@ h1 {
 }
 
 .status-bar__button {
-  flex: 0 0 100px;
-  width: 100px;
+  flex: 0 0 110px;
+  width: 110px;
   align-self: center;
   padding: 4px;
   border: 1px solid var(--ribbon-btn-border);
