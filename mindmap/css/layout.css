@@ -209,6 +209,12 @@ h1 {
 
 /* В скрытом режиме подсветка активной вкладки не нужна: состояние сохраняется
    (ribbon-tab--active), но визуально вкладка не выделяется. */
+/* В тёмной теме строка вкладок при закрытой панели тонируется как панель кнопок,
+   чтобы верхний ряд не выглядел отдельной полосой. */
+:root[data-theme="dark"] .ribbon-toolbar--unpinned:not(.ribbon-toolbar--peek) .ribbon-tabs-row {
+  background-color: var(--ribbon-content-bg, var(--root-color, #f3f3f3));
+}
+
 .ribbon-toolbar--unpinned:not(.ribbon-toolbar--peek) .ribbon-tab--active {
   background: transparent;
   border-top-color: transparent;
