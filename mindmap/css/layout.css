@@ -207,6 +207,16 @@ h1 {
   display: flex;
 }
 
+/* В скрытом режиме подсветка активной вкладки не нужна: состояние сохраняется
+   (ribbon-tab--active), но визуально вкладка не выделяется. */
+.ribbon-toolbar--unpinned .ribbon-tab--active {
+  background: transparent;
+  border-top-color: transparent;
+  border-left-color: transparent;
+  border-right-color: transparent;
+  color: var(--ribbon-group-label-color, #7a7a7a);
+}
+
 /* Кнопки/пункты с недоступным действием (ActionManager.syncVisibility) и
    вкладки/группы/колонки ленты, в которых не осталось видимых кнопок
    (ribbonRenderer.js), скрываются атрибутом hidden. Авторские display:flex у

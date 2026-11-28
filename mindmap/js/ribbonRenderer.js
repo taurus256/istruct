@@ -320,6 +320,10 @@ var RibbonRenderer = (function () {
         });
       } else {
         tabBtn.addEventListener('click', function () {
+          if (peekOpen && tabBtn.classList.contains('ribbon-tab--active')) {
+            closePeek();
+            return;
+          }
           activateTab(index);
           openPeek();
         });
