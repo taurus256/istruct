@@ -217,9 +217,7 @@ h1 {
 
 .ribbon-toolbar--unpinned:not(.ribbon-toolbar--peek) .ribbon-tab--active {
   background: transparent;
-  border-top-color: transparent;
-  border-left-color: transparent;
-  border-right-color: transparent;
+  border: none;
 }
 
 /* Наведение на вкладку при скрытой панели: фон — как у выделенной вкладки. */
