@@ -173,7 +173,7 @@ var RibbonRenderer = (function () {
   function applyPinMode() {
     toolbarEl.classList.toggle('ribbon-toolbar--unpinned', !pinned);
     pinBtn.querySelector('img').src = pinned ? PIN_ICON_PINNED : PIN_ICON_UNPINNED;
-    pinBtn.title = pinned ? 'Скрыть панель' : 'Закрепить панель';
+    pinBtn.title = pinned ? 'Открепить панель' : 'Закрепить панель';
   }
 
   function togglePinned() {
