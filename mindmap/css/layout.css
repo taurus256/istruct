@@ -222,14 +222,9 @@ h1 {
   border-right-color: transparent;
 }
 
-/* Наведение на вкладку при скрытой панели: фон — как у выделенной вкладки
-   в светлой теме, и как у строки вкладок (--ribbon-tabs-bg) в тёмной. */
+/* Наведение на вкладку при скрытой панели: фон — как у выделенной вкладки. */
 .ribbon-toolbar--unpinned:not(.ribbon-toolbar--peek) .ribbon-tab:not(.ribbon-tab--menu):hover {
   background: var(--ribbon-content-bg, #ffffff);
-}
-
-:root[data-theme="dark"] .ribbon-toolbar--unpinned:not(.ribbon-toolbar--peek) .ribbon-tab:not(.ribbon-tab--menu):hover {
-  background: var(--ribbon-tabs-bg, #000000);
 }
 
 /* Кнопки/пункты с недоступным действием (ActionManager.syncVisibility) и
