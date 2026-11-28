@@ -59,6 +59,8 @@ var Actions = [
   { id: 'help_docs', name: 'Справка', icon: 'assets/icons/book.svg', lockedAvailable: true },
   { id: 'notes_panel', name: 'Панель', icon: 'assets/icons/panel.svg', lockedAvailable: true },
   { id: 'theme_toggle', name: 'Тема', icon: 'assets/icons/theme.svg', iconNeutral: true, lockedAvailable: true },
+  // Закрепление/скрытие ribbon-панели кнопок (ribbonRenderer.js); иконка и подпись меняются по режиму.
+  { id: 'ribbon_pin_toggle', name: 'Закрепить панель', icon: 'assets/icons/small/pin.svg', lockedAvailable: true },
   // Вкладка ФАЙЛ ribbon (nonSwitching) и Alt+3 — открыть/закрыть панель схем.
   { id: 'files_panel', name: 'Файл', lockedAvailable: true },
 

@@ -83,7 +83,8 @@ h1 {
   flex: 0 0 auto;
 }
 
-.ribbon-undo-redo__btn {
+.ribbon-undo-redo__btn,
+.ribbon-pin__btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -96,18 +97,29 @@ h1 {
   cursor: pointer;
 }
 
-.ribbon-undo-redo__btn img {
+.ribbon-undo-redo__btn img,
+.ribbon-pin__btn img {
   width: 18px;
   height: 18px;
   display: block;
 }
 
-.ribbon-undo-redo__btn:hover:not(:disabled) {
+.ribbon-undo-redo__btn:hover:not(:disabled),
+.ribbon-pin__btn:hover {
   background: var(--ribbon-btn-hover-bg, #eef3fb);
 }
 
 .ribbon-undo-redo__btn:disabled {
   cursor: default;
+}
+
+/* Кнопка закрепления ribbon — самая правая в строке вкладок, отступ от края окна 8px. */
+.ribbon-pin {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 4px 8px;
+  flex: 0 0 auto;
 }
 
 .ribbon-tab {
@@ -177,6 +189,22 @@ h1 {
    паттерн, что у .side-panel[hidden]/.help-panel[hidden] выше в этом файле). */
 .ribbon-tab-content[hidden] {
   display: none;
+}
+
+/* Скрытый режим ribbon (ribbonRenderer.js): строка групп не занимает места,
+   а при открытии (ribbon-toolbar--peek) выпадает поверх схемы под строкой вкладок. */
+.ribbon-toolbar--unpinned .ribbon-tab-content {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+}
+
+.ribbon-toolbar--unpinned.ribbon-toolbar--peek .ribbon-tab-content:not([hidden]) {
+  display: flex;
 }
 
 /* Кнопки/пункты с недоступным действием (ActionManager.syncVisibility) и
