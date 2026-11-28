@@ -209,7 +209,7 @@ h1 {
 
 /* В скрытом режиме подсветка активной вкладки не нужна: состояние сохраняется
    (ribbon-tab--active), но визуально вкладка не выделяется. */
-.ribbon-toolbar--unpinned .ribbon-tab--active {
+.ribbon-toolbar--unpinned:not(.ribbon-toolbar--peek) .ribbon-tab--active {
   background: transparent;
   border-top-color: transparent;
   border-left-color: transparent;
