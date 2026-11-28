@@ -125,7 +125,7 @@ h1 {
 .ribbon-tab {
   padding: 8px 14px 6px;
   font: var(--type-panel-title);
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--ribbon-label-color, #323130);
   cursor: pointer;
@@ -217,7 +217,7 @@ h1 {
 
 .ribbon-toolbar--unpinned:not(.ribbon-toolbar--peek) .ribbon-tab--active {
   background: transparent;
-  border: none;
+  border-color: transparent;
 }
 
 /* Наведение на вкладку при скрытой панели: фон — как у выделенной вкладки. */
