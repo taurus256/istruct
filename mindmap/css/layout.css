@@ -990,6 +990,7 @@ h1 {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  transition: opacity 0.12s ease 1s, visibility 0s linear 1s;
 }
 
 /* Новая попап-панель заметки/теста — остаётся hover-driven, НО явно
@@ -1001,6 +1002,7 @@ h1 {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  transition: opacity 0.12s ease 1s, visibility 0s linear 1s;
 }
 
 /* Панель редактирования: сверху бокса, привязка к правому краю. */
