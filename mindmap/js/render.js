@@ -923,7 +923,8 @@ var Render = (function () {
       };
       PopupMenu.open('node', null, node.id, {
         visibility: visibility,
-        atPoint: { x: e.clientX, y: e.clientY }
+        atPoint: { x: e.clientX, y: e.clientY },
+        delayMs: 500
       });
     });
 

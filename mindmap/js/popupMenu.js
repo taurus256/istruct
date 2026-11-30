@@ -36,6 +36,7 @@ var PopupMenu = (function () {
   // выглядеть в зависимости от состояния конкретного узла/контекста (есть ли
   // data.offset, data.test, data.note, корень ли это) — см. Popups.node.
   var currentVisibility = {};
+  var showTimer = null;     // отложенный показ меню (options.delayMs в open())
 
   function iconSrc(action, small) {
     if (small && action.smallicon) {
@@ -307,6 +308,8 @@ var PopupMenu = (function () {
   // правого клика, см. render.js) — если задана, меню ставится левым верхним
   // углом ровно в эту точку (positionAtPoint) ВМЕСТО привязки к anchorEl
   // (positionNear); anchorEl в этом случае может быть null.
+  // options.delayMs — опциональная задержка показа в мс: меню строится сразу,
+  // но появляется в DOM только по таймеру (close() таймер отменяет).
   function open(popupKey, anchorEl, context, options) {
     close(); // не более одного открытого меню одновременно
 
@@ -327,10 +330,18 @@ var PopupMenu = (function () {
     // Без этого класса document.querySelector('.popup-menu') мог бы
     // вернуть flyout вместо rootEl.
     rootEl.classList.add('popup-menu--root');
-    if (options && options.atPoint) {
-      positionAtPoint(rootEl, options.atPoint.x, options.atPoint.y);
+    var show = function () {
+      showTimer = null;
+      if (options && options.atPoint) {
+        positionAtPoint(rootEl, options.atPoint.x, options.atPoint.y);
+      } else {
+        positionNear(rootEl, anchorEl);
+      }
+    };
+    if (options && options.delayMs) {
+      showTimer = setTimeout(show, options.delayMs);
     } else {
-      positionNear(rootEl, anchorEl);
+      show();
     }
 
     document.addEventListener('click', onOutsideClick, true);
@@ -339,6 +350,10 @@ var PopupMenu = (function () {
 
   function close() {
     closeSubmenu();
+    if (showTimer !== null) {
+      clearTimeout(showTimer);
+      showTimer = null;
+    }
     var wasOpen = !!rootEl;
     if (rootEl) {
       // Удаляем все flyout-ы, созданные этим деревом меню (они добавлены
