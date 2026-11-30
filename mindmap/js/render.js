@@ -924,7 +924,7 @@ var Render = (function () {
       PopupMenu.open('node', null, node.id, {
         visibility: visibility,
         atPoint: { x: e.clientX, y: e.clientY },
-        delayMs: 100
+        delayMs: 150
       });
     });
 

@@ -595,7 +595,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     PopupMenu.open('canvas', null, null, {
       atPoint: { x: e.clientX, y: e.clientY },
-      delayMs: 100
+      delayMs: 150
     });
   });
 });
