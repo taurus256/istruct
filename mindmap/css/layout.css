@@ -1486,6 +1486,7 @@ body.mm-resizing .panel-resize-handle {
    кнопке не всплывает в обработчик клика по самой карточке. */
 .scheme-card-row {
   display: flex;
+  flex-shrink: 0;
   align-items: stretch;
   gap: 0;
 }
