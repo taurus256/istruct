@@ -348,8 +348,7 @@ var Render = (function () {
 
   // Пространственная навигация выделения стрелками клавиатуры.
   // direction ∈ {'up','down','left','right'} — выбирает ближайший узел,
-  // физически расположенный в этом направлении на экране (по координатам
-  // центров боксов через getBoundingClientRect()), а НЕ по структуре дерева.
+  // физически расположенный в этом направлении на экране, а НЕ по структуре дерева.
   // Это соответствует радиальному layout: стрелка ведёт туда, куда смотрит
   // пользователь, независимо от того, кто кому родитель.
   function moveSelection(direction) {
@@ -369,10 +368,20 @@ var Render = (function () {
       return;
     }
     var curRect = curBox.getBoundingClientRect();
-    var curX = (curRect.left + curRect.right) / 2;
+    var verticalMove = direction === 'up' || direction === 'down';
+    function navigationX(id, rect) {
+      if (verticalMove) {
+        // Боковые ветви выровнены по краю, обращённому к корню.
+        var branchDirection = Model.getDirection(id);
+        if (branchDirection === 'right') { return rect.left; }
+        if (branchDirection === 'left') { return rect.right; }
+      }
+      return (rect.left + rect.right) / 2;
+    }
+    var curX = navigationX(selectedId, curRect);
     var curY = (curRect.top + curRect.bottom) / 2;
 
-    // Собираем центры всех прочих узлов.
+    // Собираем смещения навигационных точек прочих узлов.
     var candidates = [];
     Object.keys(nodeBodyEls).forEach(function (id) {
       if (id === selectedId) {
@@ -385,7 +394,7 @@ var Render = (function () {
       var r = el.getBoundingClientRect();
       candidates.push({
         id: id,
-        dx: (r.left + r.right) / 2 - curX,
+        dx: navigationX(id, r) - curX,
         dy: (r.top + r.bottom) / 2 - curY
       });
     });
