@@ -1418,7 +1418,7 @@ body.mm-resizing .panel-resize-handle {
   gap: 12px;
   align-items: flex-start;
   width: 100%;
-  padding: 16px;
+  padding: 8px;
   background: var(--surface, #ffffff);
   border: 1px solid var(--test-card-border, #e2e5e9);
   border-radius: var(--radius-ui);
