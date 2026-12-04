@@ -3,10 +3,8 @@
  * пустого фона контейнера #mindmap-root левой кнопкой мыши, как в
  * графических редакторах/картах ("drag to pan").
  *
- * Не зависит от Model/Render — работает только с DOM-контейнером и его
- * scrollLeft/scrollTop, поэтому может быть подключён независимо от порядка
- * nodeTypes→model→storage→dragdrop→render→app (главное — до app.js, чтобы
- * не пришлось трогать порядок остальных скриптов).
+ * Использует координаты Render без дополнительных полей канвы, чтобы
+ * сохранённая позиция не зависела от размера прокручиваемой области.
  */
 
 var Pan = (function () {
@@ -15,8 +13,6 @@ var Pan = (function () {
   var moved = false; // отличаем настоящий drag от простого клика без движения
   var startX = 0;
   var startY = 0;
-  var startScrollLeft = 0;
-  var startScrollTop = 0;
 
   // Порог в пикселях, после которого движение мыши считается "перетаскиванием"
   // (а не дрожанием руки во время обычного клика).
@@ -53,8 +49,6 @@ var Pan = (function () {
     moved = false;
     startX = e.clientX;
     startY = e.clientY;
-    startScrollLeft = container.scrollLeft;
-    startScrollTop = container.scrollTop;
   }
 
   function onMouseMove(e) {
@@ -70,8 +64,10 @@ var Pan = (function () {
     }
 
     if (moved) {
-      container.scrollLeft = startScrollLeft - dx;
-      container.scrollTop = startScrollTop - dy;
+      var position = Render.getScrollPosition();
+      Render.setScrollPosition(position.x - dx, position.y - dy);
+      startX = e.clientX;
+      startY = e.clientY;
     }
   }
 
@@ -93,16 +89,11 @@ var Pan = (function () {
     // Если реально было перемещение (а не просто клик по фону) —
     // сохраняем итоговую позицию панорамирования в модель данных активной
     // схемы, чтобы при следующем открытии показать ту же область. Храним в
-    // НАТУРАЛЬНЫХ координатах (без учёта текущего зума — см. zoom.js, где
-    // CSS zoom масштабирует и scrollLeft/scrollTop), чтобы восстановление
-    // было корректным независимо от того, на каком зуме схему открыли в
-    // следующий раз. pan.js концептуально не зависит от Render/Storage
-    // (работает с голым DOM), поэтому обращаемся к ним через typeof-проверку
-    // — на случай отсутствия (не должно случаться при обычном порядке
-    // подключения скриптов, но не плодим жёсткую зависимость).
+    // координатах без запаса канвы и без учёта текущего масштаба.
     if (wasDragging && typeof Storage !== 'undefined' && typeof Storage.setPan === 'function') {
-      var zoom = (typeof Render !== 'undefined' && typeof Render.getZoom === 'function') ? (Render.getZoom() || 1) : 1;
-      Storage.setPan(container.scrollLeft / zoom, container.scrollTop / zoom);
+      var zoom = Render.getZoom();
+      var position = Render.getScrollPosition();
+      Storage.setPan(position.x / zoom, position.y / zoom);
     }
   }
 
@@ -128,52 +119,20 @@ var Pan = (function () {
 
   window.addEventListener('blur', onWindowBlur);
 
-  // Восстанавливает сохранённую в модели данных активной схемы позицию
-  // панорамирования (Storage.getPan(), хранится в НАТУРАЛЬНЫХ координатах,
-  // см. storage.js про version 9). Вызывать нужно ПОСЛЕ того, как дерево
-  // отрисовано (renderAll уже применил compensateNegativeOffsets и дал
-  // контейнеру финальный scrollWidth/scrollHeight) И ПОСЛЕ того, как
-  // применён актуальный зум (Zoom.init()/восстановление схемы из панели
-  // "ФАЙЛ"), иначе координаты собьются последующим изменением зума.
-  //
-  // КРИТИЧНО: сырые сохранённые координаты НЕ применяются напрямую —
-  // клампятся в актуальный допустимый диапазон [0, scrollWidth-clientWidth] /
-  // [0, scrollHeight-clientHeight]. Это защищает от восстановления заведомо
-  // недостижимой позиции, если содержимое/размер окна изменились с момента
-  // сохранения (например узел удалён/добавлен, или зум восстановлен на другой
-  // величине).
+  // Вызывать после рендера и применения зума. Если позиции нет, возвращаем
+  // исходный вид, а не левый верхний край расширенной канвы.
   function restore() {
     if (!container || typeof Storage === 'undefined' || typeof Storage.getPan !== 'function') {
       return;
     }
     var pan = Storage.getPan();
-    if (!pan) {
-      return; // ничего не сохранено — оставляем стандартное scrollLeft=0/scrollTop=0
-    }
-
     function apply() {
-      var zoom = (typeof Render !== 'undefined' && typeof Render.getZoom === 'function') ? (Render.getZoom() || 1) : 1;
-      var maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
-      var maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
-      var left = pan.x * zoom;
-      var top = pan.y * zoom;
-      container.scrollLeft = left < 0 ? 0 : (left > maxLeft ? maxLeft : left);
-      container.scrollTop = top < 0 ? 0 : (top > maxTop ? maxTop : top);
+      var zoom = Render.getZoom();
+      Render.setScrollPosition(pan ? pan.x * zoom : 0, pan ? pan.y * zoom : 0);
     }
 
-    // Сразу после Render.setZoom() (который вызывает Zoom.init() при восстановлении
-    // сохранённого зума) scrollWidth/scrollHeight контейнера МОГУТ быть ЕЩЁ
-    // НЕФИНАЛЬНЫМИ: узлы с ручным data.offset досчитывают финальную позицию
-    // АСИНХРОННО (beginConnectorsSettle/verifyConnectorsSettled в render.js — до нескольких
-    // доп. кадров после смены зума). Если применить клампинг до этого — scrollLeft/scrollTop
-    // обрежутся по заниженному (ещё не досчитанному) maxScroll и НЕ пересчитается сам после
-    // того, как геометрия дорастёт до итоговой — поэтому ждём реальной стабилизации через
-    // Render.whenGeometrySettled (вызовет синхронно, если стабилизация не идёт).
-    if (typeof Render !== 'undefined' && typeof Render.whenGeometrySettled === 'function') {
-      Render.whenGeometrySettled(apply);
-    } else {
-      apply();
-    }
+    // Ручные смещения могут досчитываться после смены зума.
+    Render.whenGeometrySettled(apply);
   }
 
   return {

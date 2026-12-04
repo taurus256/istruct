@@ -20,12 +20,23 @@
 var RibbonRenderer = (function () {
   'use strict';
 
-  var SMALL_GROUP_SIZE = 3;
+  var SMALL_GROUP_SIZE = 2;
 
   // Активация вкладки и список переключаемых вкладок последнего init() — нужны
   // collapseEmpty()/ensureActiveTabVisible() при смене режима «только для чтения».
   var activateTabFn = null;
   var switchingTabs = []; // { index, button, content }
+
+  // Режим ribbon: закреплён (по умолчанию) — строка групп видна всегда; скрытый —
+  // видна только строка вкладок, а по клику на вкладку строка групп открывается
+  // оверлеем поверх схемы (peek). Режим — чисто UI-настройка в localStorage.
+  var PINNED_STORAGE_KEY = 'mindmap-ribbon-pinned';
+  var PIN_ICON_PINNED = 'assets/icons/small/pin.svg';
+  var PIN_ICON_UNPINNED = 'assets/icons/small/unpin.svg';
+  var toolbarEl = null;
+  var pinBtn = null;
+  var pinned = true;
+  var peekOpen = false;
 
   // item.action -> Action (actions.js). Отсутствие действия — не фатально
   // для всего рендера (см. шапку файла), только для этой одной кнопки.
@@ -124,6 +135,11 @@ var RibbonRenderer = (function () {
     inner.className = 'ribbon-group__content';
     inner.appendChild(renderGroupRow(group.content));
 
+    var label = document.createElement('span');
+    label.className = 'ribbon-group__label';
+    label.textContent = group.name;
+    inner.appendChild(label);
+
     wrap.appendChild(inner);
     return wrap;
   }
@@ -140,6 +156,71 @@ var RibbonRenderer = (function () {
       }
     });
     return contentEl;
+  }
+
+  function readPinned() {
+    try {
+      return localStorage.getItem(PINNED_STORAGE_KEY) !== '0';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function savePinned() {
+    try { localStorage.setItem(PINNED_STORAGE_KEY, pinned ? '1' : '0'); } catch (e) {}
+  }
+
+  function applyPinMode() {
+    toolbarEl.classList.toggle('ribbon-toolbar--unpinned', !pinned);
+    pinBtn.querySelector('img').src = pinned ? PIN_ICON_PINNED : PIN_ICON_UNPINNED;
+    pinBtn.title = pinned ? 'Открепить панель' : 'Закрепить панель';
+  }
+
+  function togglePinned() {
+    pinned = !pinned;
+    savePinned();
+    closePeek();
+    applyPinMode();
+  }
+
+  function openPeek() {
+    if (pinned || peekOpen) {
+      return;
+    }
+    peekOpen = true;
+    toolbarEl.classList.add('ribbon-toolbar--peek');
+    document.addEventListener('click', onDocumentClick);
+    document.addEventListener('keydown', onDocumentKeydown);
+  }
+
+  function closePeek() {
+    if (!peekOpen) {
+      return;
+    }
+    peekOpen = false;
+    toolbarEl.classList.remove('ribbon-toolbar--peek');
+    document.removeEventListener('click', onDocumentClick);
+    document.removeEventListener('keydown', onDocumentKeydown);
+  }
+
+  // Клик по вкладке открывает/переключает панель сам обработчик вкладки,
+  // поэтому вкладки здесь пропускаются — иначе открытие сразу же закрывало бы панель.
+  function onDocumentClick(e) {
+    if (e.target.closest('.ribbon-tab')) {
+      return;
+    }
+    var content = toolbarEl.querySelector('.ribbon-tab-content:not([hidden])');
+    var insidePanel = content && content.contains(e.target);
+    if (insidePanel && !e.target.closest('[data-action]')) {
+      return;
+    }
+    closePeek();
+  }
+
+  function onDocumentKeydown(e) {
+    if (e.key === 'Escape') {
+      closePeek();
+    }
   }
 
   function init(containerEl, config) {
@@ -180,6 +261,15 @@ var RibbonRenderer = (function () {
     redoBtn.title = 'Повторить (Ctrl+Y)';
     redoBtn.innerHTML = '<img src="assets/icons/small/redo_disable.svg" alt="">';
     undoRedoEl.appendChild(redoBtn);
+
+    var pinEl = document.createElement('div');
+    pinEl.className = 'ribbon-pin';
+    pinBtn = document.createElement('button');
+    pinBtn.type = 'button';
+    pinBtn.dataset.action = 'ribbon_pin_toggle';
+    pinBtn.className = 'ribbon-pin__btn';
+    pinBtn.innerHTML = '<img alt="">';
+    pinEl.appendChild(pinBtn);
 
     var tabButtons = [];
     // ВАЖНО: содержимое ВСЕХ вкладок рендерится СРАЗУ и остаётся в DOM постоянно
@@ -222,6 +312,7 @@ var RibbonRenderer = (function () {
         // (app.js/filesPanel.js). "Реальная" активная вкладка под ней
         // остаётся как была.
         tabBtn.addEventListener('click', function () {
+          closePeek();
           tabBtn.dispatchEvent(new CustomEvent('ribbon:nonswitching-tab-click', {
             bubbles: true,
             detail: { tabName: tab.name }
@@ -229,7 +320,12 @@ var RibbonRenderer = (function () {
         });
       } else {
         tabBtn.addEventListener('click', function () {
+          if (peekOpen && tabBtn.classList.contains('ribbon-tab--active')) {
+            closePeek();
+            return;
+          }
           activateTab(index);
+          openPeek();
         });
       }
       tabButtons.push(tabBtn);
@@ -244,6 +340,7 @@ var RibbonRenderer = (function () {
 
     tabsRowEl.appendChild(tabsEl);
     tabsRowEl.appendChild(undoRedoEl);
+    tabsRowEl.appendChild(pinEl);
     containerEl.appendChild(tabsRowEl);
     tabContents.forEach(function (el) {
       containerEl.appendChild(el);
@@ -265,6 +362,10 @@ var RibbonRenderer = (function () {
     ActionManager.onLockChange(function () {
       collapseEmpty();
     });
+    ActionManager.register('ribbon_pin_toggle', togglePinned);
+    toolbarEl = containerEl;
+    pinned = readPinned();
+    applyPinMode();
   }
 
   function hasVisibleChild(el) {

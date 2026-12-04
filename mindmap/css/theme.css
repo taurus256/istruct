@@ -136,10 +136,12 @@
 
   /* Тулбар (ribbon-style) */
   --toolbar-bg: #f7f7f7;
+  --ribbon-tabs-bg: var(--toolbar-bg);
+  --ribbon-content-bg: var(--root-color);
   --ribbon-border: #d2d2d2;
   /* Figma-переменная color/toolbar-bg удалена из файла — используем
      color/background (--toolbar-bg) вместо неё. */
-  --ribbon-btn-bg: var(--toolbar-bg);
+  --ribbon-btn-bg: transparent;
   --ribbon-btn-hover-border: var(--attention);
   --ribbon-btn-border: transparent;
   --ribbon-btn-hover-bg: var(--toolbar-bg);
@@ -226,6 +228,8 @@
   --page-bg: #2d2d2d;
 
   --toolbar-bg: #1c1c1c;
+  --ribbon-tabs-bg: var(--root-color);
+  --ribbon-content-bg: var(--toolbar-bg);
   --ribbon-border: rgba(255, 255, 255, 0.08);
   --ribbon-btn-bg: transparent;
   --ribbon-btn-border: transparent;
@@ -263,15 +267,6 @@
   --help-callout-border: rgba(255, 209, 102, 0.35);
 }
 
-.node__body {
-  background: var(--surface);
-  border: 1px solid var(--node-border-color);
-  border-radius: var(--radius-node);
-  font: var(--node-font);
-  padding: var(--node-padding);
-  color: var(--node-text-color);
-  box-shadow: var(--node-shadow);
-}
 
 /* Тип "test" — тест: значок ">?" перед текстом (бирюзовый). Рамка — общая
    для всех типов (--node-border-color), кроме отметки (.node--marked ниже). */
@@ -365,8 +360,7 @@
   background: var(--root-bg);
   color: var(--root-color);
   border-color: var(--root-bg);
-  padding: 12px 24px;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   box-shadow: var(--root-shadow);
 }

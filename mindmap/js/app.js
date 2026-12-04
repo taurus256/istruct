@@ -70,22 +70,13 @@ document.addEventListener('DOMContentLoaded', function () {
     window.runStorageSelfTest = StorageSelfTest.run;
   }
 
-  /* ============ Индикатор масштаба и кнопка сброса в статус-баре ============
-     Индикатор показывает текущий масштаб в %, кнопка сброса всегда занимает
-     своё место в статус-баре (не скрывается — не дёргает высоту полосы),
-     но при масштабе 100% становится disabled и её текст очищается. */
+  /* ============ Индикатор масштаба в статус-баре ============ */
   var zoomLabel = document.getElementById('status-zoom');
-  var zoomResetBtn = document.getElementById('btn-zoom-reset');
 
   function updateZoomIndicator(z) {
     var percent = Math.round(z * 100);
     if (zoomLabel) {
       zoomLabel.textContent = 'Масштаб: ' + percent + '%';
-    }
-    if (zoomResetBtn) {
-      var isDefaultZoom = (percent === 100);
-      zoomResetBtn.disabled = isDefaultZoom;
-      zoomResetBtn.textContent = isDefaultZoom ? '' : 'Вернуть';
     }
   }
 
@@ -121,8 +112,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  // Клики Undo/Redo (data-action edit_undo/edit_redo) и «Вернуть» в статус-баре
-  // (scheme_zoom_reset) идут через ActionManager — см. «Обработчики действий».
+  // Клики Undo/Redo и кнопок статус-бара идут через ActionManager.
   if (typeof Undo !== 'undefined') {
     Undo.setOnChange(updateUndoRedoButtons);
     updateUndoRedoButtons();
@@ -143,11 +133,11 @@ document.addEventListener('DOMContentLoaded', function () {
   // относительно Storage.load()/Render.init() не важен, важно только что
   // сама RibbonRenderer.init() выше уже отрисовала кнопку вкладки.
   if (typeof FilesPanel !== 'undefined') {
-    var filesTabBtn = document.querySelector('.ribbon-tab[data-tab-name="ФАЙЛ"]');
+    var filesTabBtn = document.querySelector('.ribbon-tab[data-tab-name="Файл"]');
     if (filesTabBtn) {
       FilesPanel.init({ tabBtnEl: filesTabBtn });
       document.addEventListener('ribbon:nonswitching-tab-click', function (e) {
-        if (e.detail && e.detail.tabName === 'ФАЙЛ') {
+        if (e.detail && e.detail.tabName === 'Файл') {
           ActionManager.run('files_panel');
         }
       });
@@ -415,6 +405,9 @@ document.addEventListener('DOMContentLoaded', function () {
     scheme_zoom_reset: function () {
       Zoom.reset();
     },
+    scheme_center: function () {
+      Render.centerScheme();
+    },
     node_add_text: addChildOfType('main'),
     node_add_test: addChildOfType('test'),
     node_add_link: addChildOfType('link'),
@@ -601,7 +594,8 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     PopupMenu.open('canvas', null, null, {
-      atPoint: { x: e.clientX, y: e.clientY }
+      atPoint: { x: e.clientX, y: e.clientY },
+      delayMs: 100
     });
   });
 });

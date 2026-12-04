@@ -52,15 +52,15 @@
 var RibbonConfig = {
   tabs: [
     {
-      name: 'ФАЙЛ',
+      name: 'Файл',
       nonSwitching: true,
       groups: []
     },
     {
-      name: 'РЕДАКТИРОВАНИЕ',
+      name: 'Редактирование',
       groups: [
         {
-          name: 'Добавить',
+          name: 'Создать узел',
           content: [
             { type: 'button', action: 'node_add_text' },
             { type: 'button', action: 'node_add_test' },
@@ -76,7 +76,7 @@ var RibbonConfig = {
         {
           // 6 smallbutton подряд -> ribbonRenderer.js группирует их в 2
           // колонки по 3 (см. SMALL_GROUP_SIZE в ribbonRenderer.js).
-          name: 'Цвета',
+          name: 'Свойства узла',
           content: [
             { type: 'button', action: 'node_mark' },
             { type: 'smallbutton', action: 'node_color_yellow' },
@@ -91,7 +91,7 @@ var RibbonConfig = {
           name: 'Вид',
           content: [
             { type: 'button', action: 'notes_panel' },
-            { type: 'smallbutton', action: 'help_docs' },
+//            { type: 'button', action: 'help_docs' },
             { type: 'smallbutton', action: 'scheme_zoom_in' },
             { type: 'smallbutton', action: 'scheme_zoom_out' }
 
@@ -100,7 +100,7 @@ var RibbonConfig = {
       ]
     },
 {
-      name: 'ВИД',
+      name: 'Вид',
       groups: [
         {
           name: 'Показать',
@@ -118,10 +118,10 @@ var RibbonConfig = {
       ]
     },
     {
-      name: 'СХЕМА',
+      name: 'Схема',
       groups: [
         {
-          name: 'Схема',
+          name: 'Действия со схемой',
           content: [
             { type: 'button', action: 'scheme_import' },
             { type: 'button', action: 'scheme_export' },
