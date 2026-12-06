@@ -113,6 +113,171 @@ h1 {
   cursor: default;
 }
 
+/* ---------- Поиск по схеме (search.js) ----------
+   Кнопка-лупа справа от Undo/Redo; при открытии строка .search-box__bar плавно
+   растёт вправо до 400px, под ней без анимации выпадает список результатов.
+   Свёрнутая строка не отличается от соседних кнопок Undo/Redo. */
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 4px 0;
+  flex: 0 0 auto;
+}
+
+.search-box__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: var(--radius-ui);
+  transition: width 0.2s ease;
+}
+
+/* Рамка и отступ открытой строки (1px + 2px) компенсируются отрицательным
+   margin: лупа остаётся на месте, а высота строки вкладок не меняется. */
+.search-box--open .search-box__bar {
+  width: 400px;
+  height: 30px;
+  margin: -3px;
+  padding: 2px;
+  border: 1px solid transparent;
+}
+
+.search-box__btn,
+.search-box__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-button);
+  cursor: pointer;
+}
+
+.search-box__btn img {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.search-box__icon-btn img {
+  display: block;
+}
+
+.search-box--open .search-box__btn {
+  cursor: default;
+}
+
+.search-box__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: var(--type-body);
+}
+
+.search-box:not(.search-box--open) .search-box__input,
+.search-box:not(.search-box--open) .search-box__icon-btn {
+  visibility: hidden;
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% - 1px); /* вплотную под нижней рамкой строки */
+  left: -3px;
+  width: 400px;
+  max-height: 60vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0;
+  border-radius: var(--radius-ui);
+  z-index: 30; /* выше выпадающей ленты (.ribbon-toolbar--peek, 20) */
+  scrollbar-width: thin;
+  cursor: default;
+}
+
+.search-results[hidden] {
+  display: none;
+}
+
+.search-results__count {
+  padding: 0 4px;
+  font: var(--type-comment);
+}
+
+.search-results__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.search-results__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid transparent;
+  font: var(--type-comment);
+}
+
+.search-results__row--node,
+.search-results__row--entry {
+  cursor: pointer;
+}
+
+.search-results__row--entry {
+  padding-left: 32px;
+}
+
+.search-results__icon {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+}
+
+.search-results__icon--dark,
+:root[data-theme="dark"] .search-results__icon--light {
+  display: none;
+}
+
+:root[data-theme="dark"] .search-results__icon--dark {
+  display: block;
+}
+
+.search-results__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.search-results__more {
+  align-self: center;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  font: var(--type-comment);
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.search-results__more[hidden] {
+  display: none;
+}
+
 /* Кнопка закрепления ribbon — самая правая в строке вкладок, отступ от края окна 8px. */
 .ribbon-pin {
   display: flex;

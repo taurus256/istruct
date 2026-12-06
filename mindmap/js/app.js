@@ -113,8 +113,17 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // Клики Undo/Redo и кнопок статус-бара идут через ActionManager.
+  Search.init();
+
+  // Любое изменение истории = изменение схемы (или её смена через Undo.reset) —
+  // открытый поиск пересчитывает результаты.
+  function onHistoryChange() {
+    updateUndoRedoButtons();
+    Search.refresh();
+  }
+
   if (typeof Undo !== 'undefined') {
-    Undo.setOnChange(updateUndoRedoButtons);
+    Undo.setOnChange(onHistoryChange);
     updateUndoRedoButtons();
   }
   var statusBarEl = document.getElementById('status-bar');
@@ -445,6 +454,9 @@ document.addEventListener('DOMContentLoaded', function () {
     edit_redo: function () {
       Undo.redo();
     },
+    search_toggle: function () {
+      Search.toggle();
+    },
     help_docs: function () {
       Help.toggle();
     },
@@ -512,6 +524,12 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       if (e.code === 'Digit3') {
         runHotkey(e, 'files_panel');
+        return;
+      }
+      // Alt+F — поиск; e.code, чтобы работало и в русской раскладке.
+      // preventDefault (внутри runHotkey) гасит меню браузера на Alt+F.
+      if (e.code === 'KeyF') {
+        runHotkey(e, 'search_toggle');
         return;
       }
     }

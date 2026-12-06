@@ -82,6 +82,7 @@ var Notes = (function () {
     }
     if (visualEl) {
       visualEl.addEventListener('input', scheduleSave);
+      visualEl.addEventListener('input', clearHighlight);
       // Плейсхолдер через CSS :empty; убеждаемся, что пустой редактор реально
       // пуст (без <br>), чтобы :empty срабатывал.
       visualEl.addEventListener('blur', normalizeVisualIfEmpty);
@@ -119,6 +120,7 @@ var Notes = (function () {
 
   // Загружает заметку узла id в редактор (в текущем режиме).
   function loadNode(id) {
+    clearHighlight();
     currentNodeId = (id != null) ? id : null;
 
     var md = '';
@@ -186,6 +188,7 @@ var Notes = (function () {
   /* ======================= Переключение режимов ========================= */
 
   function toggleMode() {
+    clearHighlight();
     // Конвертируем содержимое из текущего режима в другой.
     if (mode === 'source') {
       var md = sourceEl ? sourceEl.value : '';
@@ -630,6 +633,130 @@ var Notes = (function () {
     return blocks.join('\n');
   }
 
+  /* ===================== Подсветка найденного (search.js) ===================== */
+
+  // Подсветка — CSS Custom Highlight API: Range поверх текста редактора, без
+  // вставки разметки, поэтому в сохраняемую заметку она попасть не может.
+  var HIGHLIGHT_NAME = 'search-match';
+
+  function isVisible() {
+    var sidePanel = document.getElementById('side-panel');
+    return !!(viewEl && sidePanel && !sidePanel.hidden && !viewEl.hidden);
+  }
+
+  function clearHighlight() {
+    if (typeof CSS !== 'undefined' && CSS.highlights) {
+      CSS.highlights.delete(HIGHLIGHT_NAME);
+    }
+  }
+
+  // Обход видимого текста HTML-разметки заметки: onText(textNode) для текста,
+  // onSeparator() между блоками и на месте <br>/картинок. Общий для текста поиска
+  // (searchText) и подсветки (highlightMatch) — иначе номера вхождений разойдутся.
+  function walkVisibleText(rootEl, onText, onSeparator) {
+    var prevBlock = null;
+    var walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null);
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeType === 1) {
+        if (node.tagName === 'BR' || node.tagName === 'IMG') {
+          onSeparator();
+        }
+        continue;
+      }
+      var block = node.parentElement ? node.parentElement.closest('p, li, h1, h2, h3, h4, h5, h6, div') : null;
+      if (prevBlock && block !== prevBlock) {
+        onSeparator();
+      }
+      prevBlock = block;
+      onText(node);
+    }
+  }
+
+  // Видимый текст со схлопнутыми пробелами (как normalize в search.js) и картой
+  // map[i] — текстовый узел и смещение i-го символа (null для разделителей).
+  function collectText(rootEl) {
+    var text = '';
+    var map = [];
+    function push(ch, ref) {
+      if (/\s/.test(ch)) {
+        if (text === '' || text.charAt(text.length - 1) === ' ') {
+          return;
+        }
+        ch = ' ';
+      }
+      text += ch;
+      map.push(ref);
+    }
+    walkVisibleText(rootEl, function (node) {
+      for (var i = 0; i < node.nodeValue.length; i++) {
+        push(node.nodeValue.charAt(i), { node: node, offset: i });
+      }
+    }, function () {
+      push(' ', null);
+    });
+    if (text.charAt(text.length - 1) === ' ') {
+      text = text.slice(0, -1);
+      map.pop();
+    }
+    return { text: text, map: map };
+  }
+
+  // Текст заметки для поиска — ровно тот, что покажет визуальный редактор.
+  function searchText(md) {
+    // <template> инертен: картинки заметки при разборе не загружаются.
+    var template = document.createElement('template');
+    template.innerHTML = mdToHtml(md);
+    // Без посимвольной карты: поиск сам схлопывает пробелы тем же правилом.
+    var parts = [];
+    walkVisibleText(template.content, function (node) {
+      parts.push(node.nodeValue);
+    }, function () {
+      parts.push(' ');
+    });
+    return parts.join('');
+  }
+
+  // Подсвечивает occurrence-е (с 0) вхождение query в визуальном редакторе и
+  // прокручивает к нему. В режиме Markdown-исходника подсветки нет.
+  function highlightMatch(query, occurrence) {
+    clearHighlight();
+    if (mode !== 'visual' || !visualEl || !query || typeof Highlight === 'undefined' || !CSS.highlights) {
+      return;
+    }
+    var collected = collectText(visualEl);
+    var haystack = collected.text.toLowerCase();
+    // Вхождения без перекрытий — как считает их search.js.
+    var index = -query.length;
+    for (var n = 0; n <= occurrence; n++) {
+      index = haystack.indexOf(query, index + query.length);
+      if (index === -1) {
+        return;
+      }
+    }
+    var start = null;
+    var end = null;
+    for (var i = index; i < index + query.length; i++) {
+      if (collected.map[i]) {
+        start = start || collected.map[i];
+        end = collected.map[i];
+      }
+    }
+    if (!start) {
+      return;
+    }
+    var range = document.createRange();
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset + 1);
+    CSS.highlights.set(HIGHLIGHT_NAME, new Highlight(range));
+
+    var rangeRect = range.getBoundingClientRect();
+    var viewRect = visualEl.getBoundingClientRect();
+    if (rangeRect.top < viewRect.top || rangeRect.bottom > viewRect.bottom) {
+      visualEl.scrollTop += rangeRect.top - viewRect.top - viewRect.height / 2;
+    }
+  }
+
   /* ============================ Вспомогательное ========================= */
 
   // Если в contenteditable остался «мусорный» <br>/пустой узел — очищаем,
@@ -644,6 +771,10 @@ var Notes = (function () {
     init: init,
     showNode: showNode,
     saveCurrent: saveCurrent,
-    setOnCloseRequest: setOnCloseRequest
+    setOnCloseRequest: setOnCloseRequest,
+    isVisible: isVisible,
+    searchText: searchText,
+    highlightMatch: highlightMatch,
+    clearHighlight: clearHighlight
   };
 })();

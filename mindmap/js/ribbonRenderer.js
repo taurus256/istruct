@@ -262,6 +262,24 @@ var RibbonRenderer = (function () {
     redoBtn.innerHTML = '<img src="assets/icons/small/redo_disable.svg" alt="">';
     undoRedoEl.appendChild(redoBtn);
 
+    // Поиск — сразу справа от Undo/Redo. Кнопка-лупа становится левым краем
+    // поисковой строки, остальное содержимое строки и список результатов
+    // достраивает search.js внутри #search-box.
+    var searchEl = document.createElement('div');
+    searchEl.id = 'search-box';
+    searchEl.className = 'search-box';
+    var searchBarEl = document.createElement('div');
+    searchBarEl.className = 'search-box__bar';
+    searchEl.appendChild(searchBarEl);
+    var searchBtn = document.createElement('button');
+    searchBtn.type = 'button';
+    searchBtn.id = 'btn-search';
+    searchBtn.dataset.action = 'search_toggle';
+    searchBtn.className = 'search-box__btn';
+    searchBtn.title = 'Искать (Alt+F)';
+    searchBtn.innerHTML = '<img src="assets/icons/small/search.svg" alt="">';
+    searchBarEl.appendChild(searchBtn);
+
     var pinEl = document.createElement('div');
     pinEl.className = 'ribbon-pin';
     pinBtn = document.createElement('button');
@@ -340,6 +358,7 @@ var RibbonRenderer = (function () {
 
     tabsRowEl.appendChild(tabsEl);
     tabsRowEl.appendChild(undoRedoEl);
+    tabsRowEl.appendChild(searchEl);
     tabsRowEl.appendChild(pinEl);
     containerEl.appendChild(tabsRowEl);
     tabContents.forEach(function (el) {

@@ -386,3 +386,65 @@
 .node--selected .node__body {
   outline: 3px solid var(--node-selected-outline);
 }
+
+/* ---------- Поиск по схеме (Figma: Search bar / Results bar) ---------- */
+.search-box--open .search-box__bar {
+  background: var(--notes-editor-bg);
+  border-color: var(--notes-inner-border);
+}
+
+.search-box__btn:hover {
+  background: var(--ribbon-btn-hover-bg, #eef3fb);
+}
+
+.search-box--open .search-box__btn:hover {
+  background: transparent;
+}
+
+.search-box__input {
+  color: var(--node-text-color);
+}
+
+.search-results {
+  background: var(--notes-editor-bg);
+  border: 1px solid var(--notes-inner-border);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+  color: var(--node-text-color);
+}
+
+.search-results__row--header {
+  color: var(--text-muted);
+}
+
+.search-results__row--node:hover,
+.search-results__row--entry:hover {
+  background: var(--hover-tint);
+}
+
+.search-results__row--active {
+  border-color: var(--test-accent-blue);
+}
+
+.search-results__match {
+  font-weight: 600;
+}
+
+.search-results__more {
+  color: var(--attention);
+}
+
+/* Нейтральные (тёмно-серые) иконки в тёмной теме инвертируются, как в ленте. */
+.search-results__icon--neutral {
+  filter: invert(var(--ribbon-icon-invert, 0)) brightness(calc(1 + var(--ribbon-icon-invert, 0) * 1.5));
+}
+
+/* Найденный фрагмент в панели заметок (Notes.highlightMatch, CSS Custom Highlight API). */
+::highlight(search-match) {
+  background-color: #ffe08a;
+  color: #1a1a1a;
+}
+
+:root[data-theme="dark"] ::highlight(search-match) {
+  background-color: #8a6d00;
+  color: #ffffff;
+}

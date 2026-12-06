@@ -111,6 +111,22 @@ var Render = (function () {
     }
   }
 
+  // Центрирует видимую область на узле (Enter на результате поиска).
+  // Координаты — как у centerScheme: центр узла в системе canvasLayoutEl
+  // минус половина окна; setScrollPosition сам ограничит прокрутку габаритами.
+  function centerOnNode(id) {
+    var box = nodeBodyEls[id];
+    if (!box || !panGeometry) {
+      return;
+    }
+    var rect = box.getBoundingClientRect();
+    var origin = canvasLayoutEl.getBoundingClientRect();
+    setScrollPosition(
+      rect.left + rect.width / 2 - origin.left - container.clientWidth / 2,
+      rect.top + rect.height / 2 - origin.top - container.clientHeight / 2
+    );
+  }
+
   function updatePanGeometry(position) {
     if (!canvasLayoutEl || !container.clientWidth || !container.clientHeight) {
       return;
@@ -1926,6 +1942,7 @@ var Render = (function () {
     getScrollPosition: getScrollPosition,
     setScrollPosition: setScrollPosition,
     centerScheme: centerScheme,
+    centerOnNode: centerOnNode,
     whenGeometrySettled: whenGeometrySettled
   };
 })();

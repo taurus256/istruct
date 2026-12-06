@@ -45,6 +45,8 @@ var Actions = [
   { id: 'node_edit', name: 'Редактировать текст', target: 'node' },
   { id: 'edit_undo', name: 'Отменить', icon: 'assets/icons/small/undo.svg', lockedAvailable: true },
   { id: 'edit_redo', name: 'Повторить', icon: 'assets/icons/small/redo.svg', lockedAvailable: true },
+  // Кнопка справа от Undo/Redo (ribbonRenderer.js) и Alt+F — поиск по схеме (search.js).
+  { id: 'search_toggle', name: 'Искать', icon: 'assets/icons/small/search.svg', lockedAvailable: true },
 
   // ---- Цвет фона узла (группа "Цвета", вкладка УЗЛЫ) — см. Model.setColor/
   // Render.setNodeColor. Иконки — цветные квадраты-образцы (Figma: node-id
