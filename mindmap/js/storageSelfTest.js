@@ -52,7 +52,7 @@ var StorageSelfTest = (function () {
   // объект кладётся в объектное хранилище напрямую (structured clone).
   function makePayload() {
     return {
-      version: 9,
+      version: 11,
       rootId: 'n1',
       nodes: {
         n1: {
@@ -63,7 +63,8 @@ var StorageSelfTest = (function () {
             note: '**жирный** <tag> & "кавычки" \u00a0 неразрывный',
             offset: { dx: 12.5, dy: -3 },
             marked: true,
-            color: 'yellow'
+            color: 'yellow',
+            collapsed: true
           }
         },
         n2: {
@@ -124,6 +125,7 @@ var StorageSelfTest = (function () {
         JSON.stringify(stored) === JSON.stringify(payload),
         stored ? 'rootId=' + stored.rootId + ', узлов=' + Object.keys(stored.nodes).length : 'нет данных');
       check('Вложенный markdown-текст сохранён', !!stored && stored.nodes.n1.data.note === payload.nodes.n1.data.note);
+      check('Состояние свёрнутого узла сохранено', !!stored && stored.nodes.n1.data.collapsed === true);
 
       // Транзакция — единица атомарности: ошибка внутри не должна оставить
       // частичных изменений (это то, чего не было у двух записей localStorage).

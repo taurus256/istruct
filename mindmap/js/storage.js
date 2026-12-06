@@ -1,7 +1,7 @@
 /*
  * storage.js — сохранение/загрузка модели в IndexedDB,
  * экспорт и импорт в формате JSON.
- * Формат файла: { "version": 9, "rootId": "n1", "nodes": { ... }, "pan"?: {"x":0,"y":0} }
+ * Формат файла: { "version": 11, "rootId": "n1", "nodes": { ... }, "pan"?: {"x":0,"y":0} }
  *
  * ИДЕНТИФИКАТОР УЗЛА (важно): узел хранится как значение по КЛЮЧУ в объекте
  * "nodes" — именно ключ и есть идентификатор узла. Внутреннего поля "id" у
@@ -70,7 +70,10 @@
  * (setColor/getColor/clearColor) и render.js (Render.setNodeColor).
  * Корневой узел не окрашивается. DATA_FORMAT.md §2.7.
  *
- * version 10 (текущая): у пайлоада СХЕМЫ ЦЕЛИКОМ (рядом с "version"/"rootId"/
+ * version 11: data.collapsed скрывает потомков узла (true), у корня —
+ * только ветви из массива направлений.
+ *
+ * version 10: у пайлоада СХЕМЫ ЦЕЛИКОМ (рядом с "version"/"rootId"/
  * "nodes"/"pan", НЕ внутри узла) может появиться необязательное поле
  * "locked": true — схема только для чтения (экспорт «Экспортировать курс»,
  * см. exportLocked). Флаг относится ко ВСЕЙ схеме, а не к узлу: при загрузке
@@ -449,7 +452,7 @@ var Storage = (function () {
   // ни одно из них не затирало ранее сохранённый pan при перезаписи payload'а.
   function buildPayload() {
     var state = Model.getState();
-    var payload = { version: 10, rootId: state.rootId, nodes: serializeNodes(state.nodes) };
+    var payload = { version: 11, rootId: state.rootId, nodes: serializeNodes(state.nodes) };
     if (currentPan) {
       payload.pan = { x: currentPan.x, y: currentPan.y };
     }

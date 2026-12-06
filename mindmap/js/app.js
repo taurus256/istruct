@@ -423,6 +423,8 @@ document.addEventListener('DOMContentLoaded', function () {
     node_remove: function (nodeId) {
       Render.deleteNode(nodeId);
     },
+    node_collapse: Render.collapseNode,
+    node_expand: Render.expandNode,
     node_edit: function (nodeId) {
       Render.editNode(nodeId);
     },
@@ -582,9 +584,17 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!Render.getSelectedId()) {
       return;
     }
+    if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing &&
+        (e.key === '+' || e.key === '-' || e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) {
+      runHotkey(e, e.key === '+' || e.code === 'NumpadAdd' ? 'node_expand' : 'node_collapse');
+      return;
+    }
     if (e.key === 'Delete') {
       runHotkey(e, 'node_remove');
     } else if (e.key === 'Enter') {
+      if (active && active.matches('.node__collapsed-marker, .node__btn--collapse')) {
+        return; // Нативный Enter нажимает кнопку, а не включает редактирование узла.
+      }
       runHotkey(e, 'node_edit');
     } else if (e.key === 'Insert') {
       runHotkey(e, 'node_add_text');

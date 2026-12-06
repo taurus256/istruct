@@ -570,6 +570,12 @@ var Search = (function () {
     var hit = row.hit;
     var q = query;
     close();
+    if (Model.getVisibleAncestor(hit.nodeId) !== hit.nodeId) {
+      Undo.push();
+      Model.expandPath(hit.nodeId);
+      Storage.save();
+      Render.renderAll();
+    }
     if (hit.resource) {
       // Выделяет узел и открывает панель; вью (заметка/тест) выбирает app.js.
       Render.openNotePanel(hit.nodeId);
@@ -600,8 +606,9 @@ var Search = (function () {
       return;
     }
     // selectNode синхронно переключает панель заметок на этот узел.
-    Render.selectNode(hit.nodeId);
-    if (hit.resource === 'note' && Notes.isVisible()) {
+    var visibleId = Model.getVisibleAncestor(hit.nodeId);
+    Render.selectNode(visibleId);
+    if (visibleId === hit.nodeId && hit.resource === 'note' && Notes.isVisible()) {
       Notes.highlightMatch(query, hit.occurrence);
     } else {
       Notes.clearHighlight();

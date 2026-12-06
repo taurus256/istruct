@@ -383,6 +383,21 @@
   background: var(--root-bg);
 }
 
+.node__collapsed-marker {
+  border: 1px solid var(--collapse-marker-border, #1a1a1a);
+  border-radius: var(--radius-ui);
+  background: var(--surface);
+  color: var(--node-text-color);
+}
+
+:root[data-theme="dark"] .node__collapsed-marker {
+  --collapse-marker-border: var(--node-border-color);
+}
+
+.node__collapsed-marker:hover {
+  background: var(--ribbon-btn-selected-bg);
+}
+
 .node--selected .node__body {
   outline: 3px solid var(--node-selected-outline);
 }

@@ -35,7 +35,7 @@ var Undo = (function () {
   var onChange = null;
 
   // Поля node.data, которые доступны в режиме аннотирования.
-  var ANNOTATION_FIELDS = ['note', 'comment', 'color', 'marked', 'testResult'];
+  var ANNOTATION_FIELDS = ['note', 'comment', 'color', 'marked', 'testResult', 'collapsed'];
 
   function snapshot() {
     var snap = JSON.parse(JSON.stringify(Model.getState()));
@@ -105,16 +105,14 @@ var Undo = (function () {
     }
     Storage.saveImmediate();
     Render.renderAll();
-    var stillExists = selectedId != null && !!Model.getNode(selectedId);
-    if (stillExists) {
+    var visibleId = Model.getVisibleAncestor(selectedId);
+    if (visibleId != null && visibleId === selectedId) {
       // Узел тот же — selectNode(selectedId) был бы no-op (id не меняется),
       // поэтому форсируем уведомление, чтобы панель заметок/теста
       // перезагрузила содержимое восстановленного узла.
       Render.refreshSelection();
     } else {
-      // Узел исчез из восстановленного состояния (например undo создания
-      // этого узла) — снимаем выделение, как раньше.
-      Render.selectNode(null);
+      Render.selectNode(visibleId);
     }
   }
 

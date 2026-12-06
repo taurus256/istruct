@@ -705,6 +705,9 @@ var Render = (function () {
       // Фолбэк на 'right' для старых данных (из localStorage до появления
       // радиального layout), у которых ещё нет data.direction.
       var direction = (child.data && child.data.direction) || 'right';
+      if (Model.isCollapsed(root.id, direction)) {
+        return;
+      }
       var branchEl = renderBranch(child, direction);
       if (direction === 'up') {
         rowUp.appendChild(branchEl);
@@ -774,10 +777,10 @@ var Render = (function () {
       wrap.classList.add('mm-node-wrap--offset');
     }
 
-    var box = renderNodeBox(node);
+    var box = renderNodeBox(node, direction);
     wrap.appendChild(box);
 
-    var children = Model.getChildren(node.id);
+    var children = Model.isCollapsed(node.id) ? [] : Model.getChildren(node.id);
     if (children.length > 0) {
       var childrenContainer = document.createElement('div');
       childrenContainer.className = 'mm-children mm-dir-' + direction;
@@ -792,7 +795,7 @@ var Render = (function () {
 
   // Создаёт DOM-элемент самого узла (.node) с текстом и тулбаром,
   // навешивает обработчики клика/редактирования/drag&drop.
-  function renderNodeBox(node) {
+  function renderNodeBox(node, branchDirection) {
     var typeDef = NodeTypeRegistry.get(node.type) || {
       cssClass: '', label: node.type, canHaveChildren: true
     };
@@ -838,27 +841,46 @@ var Render = (function () {
     // Панель направления 'up' располагалась бы сверху бокса и перекрывалась
     // бы с панелью действий (edit, тоже сверху), поэтому её кнопки
     // объединяются в одну панель с действиями (см. node__panel--add-group).
-    if (typeDef.canHaveChildren !== false && getAddableTypes().length > 0) {
-      var dirs = isRoot ? DIRECTIONS : [Model.getDirection(node.id) || 'right'];
-      dirs.forEach(function (direction) {
-        if (direction === 'up') {
-          // Кнопки добавления "вверх" вставляем в НАЧАЛО edit-панели,
-          // отделив их от кнопок действий вертикальным разделителем.
-          var addGroup = document.createElement('span');
-          addGroup.className = 'node__panel-add-group';
-          // direction явно передаём только прямым детям root (у них
-          // направление хранится); у остальных — undefined (наследуется).
-          makeAddButtons(addGroup, node.id, isRoot ? direction : undefined);
-          editPanel.insertBefore(addGroup, editPanel.firstChild);
-          editPanel.classList.add('node__panel--merged');
+    var childDirections = new Set(Model.getChildren(node.id).map(function (child) {
+      return isRoot ? Model.getDirection(child.id) : branchDirection;
+    }));
+    var addableTypes = typeDef.canHaveChildren === false ? [] : getAddableTypes();
+    var comment = Model.getComment(node.id);
+    var panelBelowComment = null;
+    var dirs = isRoot ? DIRECTIONS : [branchDirection];
+    dirs.forEach(function (direction) {
+      var hasChildren = childDirections.has(direction);
+      var collapsed = hasChildren && Model.isCollapsed(node.id, direction);
+      if (collapsed) {
+        bodyEl.classList.add('node__body--collapsed-' + direction);
+        bodyEl.appendChild(createCollapsedMarker(node.id, direction));
+      }
+      var showCollapse = hasChildren && !collapsed;
+      if (!addableTypes.length && !showCollapse) {
+        return;
+      }
+      var panel = document.createElement('span');
+      var options = isRoot ? { direction: direction } : undefined;
+      if (showCollapse && direction !== 'left') {
+        appendNodeActionButton(panel, 'node_collapse', node.id, 'node__btn--collapse', null, options);
+      }
+      makeAddButtons(panel, node.id, isRoot ? direction : undefined, addableTypes);
+      if (showCollapse && direction === 'left') {
+        appendNodeActionButton(panel, 'node_collapse', node.id, 'node__btn--collapse', null, options);
+      }
+      if (direction === 'up') {
+        panel.className = 'node__panel-add-group';
+        editPanel.insertBefore(panel, editPanel.firstChild);
+        editPanel.classList.add('node__panel--merged');
+      } else {
+        panel.className = 'node__panel node__panel--add node__panel--add-' + direction;
+        if (collapsed && direction === 'down' && comment !== undefined) {
+          panelBelowComment = panel;
         } else {
-          var panel = document.createElement('span');
-          panel.className = 'node__panel node__panel--add node__panel--add-' + direction;
-          makeAddButtons(panel, node.id, isRoot ? direction : undefined);
           bodyEl.appendChild(panel);
         }
-      });
-    }
+      }
+    });
 
     // Если у корневого узла есть заметка/тест — встраиваем кнопку открытия
     // в ту же (единственную для root) панель действий — вместо отдельной попап-панели,
@@ -894,7 +916,6 @@ var Render = (function () {
 
     // Комментарий-атрибут: мелкий серый текст под боксом узла,
     // выровненный по левому краю. Показывается только когда задан (не undefined).
-    var comment = Model.getComment(node.id);
     if (comment !== undefined) {
       var commentEl = document.createElement('div');
       commentEl.className = 'node__comment';
@@ -909,6 +930,10 @@ var Render = (function () {
         }
         startEditingComment(commentEl, node.id);
       });
+    }
+
+    if (panelBelowComment) {
+      box.appendChild(panelBelowComment);
     }
 
     // Клик по узлу — выделение (stopPropagation, чтобы не сбрасывалось кликом по фону).
@@ -997,6 +1022,7 @@ var Render = (function () {
           // Перенос меняет набор детей и у старого, и у нового родителя —
           // "завершённость" обоих могла поменяться в любую сторону (см.
           // Model.recomputeAncestorMarks).
+          Model.setCollapsed(targetId, false, Model.getDirection(draggedId));
           Model.recomputeAncestorMarks(targetId);
           if (oldParentId) {
             Model.recomputeAncestorMarks(oldParentId);
@@ -1012,6 +1038,44 @@ var Render = (function () {
     nodeEls[node.id] = box;
 
     return box;
+  }
+
+  function createCollapsedMarker(nodeId, direction) {
+    var marker = document.createElement('button');
+    var isRoot = nodeId === Model.getState().rootId;
+    var count = Model.countDescendants(nodeId, isRoot ? direction : undefined);
+    marker.type = 'button';
+    marker.className = 'node__collapsed-marker node__collapsed-marker--' + direction;
+    marker.textContent = count;
+    marker.title = 'Развернуть';
+    marker.setAttribute('aria-label', 'Развернуть. Скрыто узлов: ' + count);
+    marker.addEventListener('click', function (e) {
+      e.stopPropagation();
+      ActionManager.run('node_expand', nodeId, isRoot ? { direction: direction } : undefined);
+    });
+    return marker;
+  }
+
+  function setNodeCollapsed(id, collapsed, options) {
+    var direction = options && options.direction;
+    var isRoot = id === Model.getState().rootId;
+    var affected = Model.getChildren(id).some(function (child) {
+      var side = isRoot ? Model.getDirection(child.id) : undefined;
+      return (!direction || side === direction) && Model.isCollapsed(id, side) !== collapsed;
+    });
+    if (!affected) {
+      return;
+    }
+    Undo.push();
+    Model.setCollapsed(id, collapsed, direction);
+    var visibleId = Model.getVisibleAncestor(selectedId);
+    var selectionChanged = visibleId !== selectedId;
+    selectedId = visibleId;
+    Storage.save();
+    renderAll();
+    if (selectionChanged) {
+      notifySelectionChanged();
+    }
   }
 
   // Фиксированная панель редактирования узла: всегда сверху с привязкой к
@@ -1045,7 +1109,7 @@ var Render = (function () {
   // Кнопка панели узла для действия actionId (иконка — из actions.js). Не
   // создаётся, если действие недоступно (режим «только для чтения») — при
   // смене режима дерево всё равно перерисовывается (renderAll).
-  function appendNodeActionButton(panel, actionId, nodeId, modifier, title) {
+  function appendNodeActionButton(panel, actionId, nodeId, modifier, title, options) {
     if (!ActionManager.isAvailable(actionId)) {
       return;
     }
@@ -1057,7 +1121,7 @@ var Render = (function () {
     btn.innerHTML = '<img src="' + (action.smallicon || action.icon) + '" alt="">';
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
-      ActionManager.run(actionId, nodeId);
+      ActionManager.run(actionId, nodeId, options);
     });
     panel.appendChild(btn);
   }
@@ -1132,8 +1196,8 @@ var Render = (function () {
   // (+У/+Т/+С) в указанном направлении; клик запускает addAction типа. direction
   // передаётся только для прямых детей root; у остальных направление
   // наследуется (передаём undefined).
-  function makeAddButtons(parentContainer, nodeId, direction) {
-    getAddableTypes().forEach(function (childTypeDef) {
+  function makeAddButtons(parentContainer, nodeId, direction, addableTypes) {
+    addableTypes.forEach(function (childTypeDef) {
       var addBtn = document.createElement('button');
       addBtn.type = 'button';
       addBtn.className = 'node__btn node__btn--add node__btn--add-' + childTypeDef.type;
@@ -1314,6 +1378,7 @@ var Render = (function () {
     try {
       Undo.push();
       var newNode = Model.createNode(type, parentId, null, direction);
+      Model.setCollapsed(newNode.parentId, false, Model.getDirection(newNode.id));
 
       // Узел типа "ссылка": сразу запрашиваем URL и кладём его в комментарий
       // узла (НЕ в текст) — так панель узла продолжает показывать обычный
@@ -1943,6 +2008,8 @@ var Render = (function () {
     setScrollPosition: setScrollPosition,
     centerScheme: centerScheme,
     centerOnNode: centerOnNode,
+    collapseNode: function (id, options) { setNodeCollapsed(id, true, options); },
+    expandNode: function (id, options) { setNodeCollapsed(id, false, options); },
     whenGeometrySettled: whenGeometrySettled
   };
 })();

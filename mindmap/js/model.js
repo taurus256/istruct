@@ -434,6 +434,88 @@ var Model = (function () {
     return next;
   }
 
+  function isCollapsed(id, direction) {
+    var node = getNode(id);
+    var collapsed = node && node.data && node.data.collapsed;
+    return collapsed === true || (id === state.rootId && Array.isArray(collapsed) &&
+      (direction ? collapsed.indexOf(direction) !== -1 : collapsed.length > 0));
+  }
+
+  function setCollapsed(id, value, direction) {
+    var node = getNode(id);
+    if (!node) {
+      return false;
+    }
+    if (id === state.rootId) {
+      var occupied = new Set(getChildren(id).map(function (child) {
+        return getDirection(child.id);
+      }));
+      var directions = ['up', 'down', 'left', 'right'].filter(function (dir) {
+        return occupied.has(dir) && ((!direction || dir === direction) ? value : isCollapsed(id, dir));
+      });
+      if (directions.length) {
+        node.data.collapsed = directions;
+      } else {
+        delete node.data.collapsed;
+      }
+    } else if (value) {
+      node.data.collapsed = true;
+    } else {
+      delete node.data.collapsed;
+    }
+    return true;
+  }
+
+  function countDescendants(id, direction) {
+    var children = new Map();
+    Object.keys(state.nodes).forEach(function (key) {
+      var parent = state.nodes[key].parentId;
+      if (!children.has(parent)) {
+        children.set(parent, []);
+      }
+      children.get(parent).push(key);
+    });
+    var pending = (children.get(id) || []).filter(function (childId) {
+      return !direction || getDirection(childId) === direction;
+    });
+    var total = pending.length;
+    while (pending.length) {
+      var direct = children.get(pending.pop()) || [];
+      total += direct.length;
+      for (var i = 0; i < direct.length; i++) {
+        pending.push(direct[i]);
+      }
+    }
+    return total;
+  }
+
+  function getVisibleAncestor(id) {
+    var node = getNode(id);
+    var visibleId = node ? node.id : null;
+    while (node && node.parentId != null) {
+      var direction = node.parentId === state.rootId ? getDirection(node.id) : undefined;
+      if (isCollapsed(node.parentId, direction)) {
+        visibleId = node.parentId;
+      }
+      node = getNode(node.parentId);
+    }
+    return visibleId;
+  }
+
+  function expandPath(id) {
+    var node = getNode(id);
+    var changed = false;
+    while (node && node.parentId != null) {
+      var direction = node.parentId === state.rootId ? getDirection(node.id) : undefined;
+      if (isCollapsed(node.parentId, direction)) {
+        setCollapsed(node.parentId, false, direction);
+        changed = true;
+      }
+      node = getNode(node.parentId);
+    }
+    return changed;
+  }
+
   /**
    * Пересчитывает "производную" отметку узлов с детьми по правилу: узел,
    * имеющий детей, считается выполненным (marked), когда отметку имеют ВСЕ
@@ -624,7 +706,7 @@ var Model = (function () {
     return state;
   }
 
-  var ANNOTATION_FIELDS = ['note', 'comment', 'color', 'marked', 'testResult'];
+  var ANNOTATION_FIELDS = ['note', 'comment', 'color', 'marked', 'testResult', 'collapsed'];
 
   /**
    * Заменяет ТОЛЬКО аннотации узлов (см. ANNOTATION_FIELDS) значениями из
@@ -671,6 +753,11 @@ var Model = (function () {
     setMarked: setMarked,
     isMarked: isMarked,
     toggleMarked: toggleMarked,
+    isCollapsed: isCollapsed,
+    setCollapsed: setCollapsed,
+    countDescendants: countDescendants,
+    getVisibleAncestor: getVisibleAncestor,
+    expandPath: expandPath,
     recomputeAncestorMarks: recomputeAncestorMarks,
     NODE_COLORS: NODE_COLORS,
     setColor: setColor,

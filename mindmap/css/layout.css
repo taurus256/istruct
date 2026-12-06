@@ -503,7 +503,8 @@ h1 {
    та же логика: #1A1A1A сливается с тёмным фоном панели (--panel-bg). */
 .node__panel img[src$="/small/comment.svg"],
 .node__panel img[src$="/small/text.svg"],
-.node__panel img[src$="/small/undo-2.svg"] {
+.node__panel img[src$="/small/undo-2.svg"],
+.node__panel .node__btn--collapse img {
   filter: invert(var(--ribbon-icon-invert, 0)) brightness(calc(1 + var(--ribbon-icon-invert, 0) * 1.5));
 }
 
@@ -1086,6 +1087,62 @@ h1 {
   position: relative; /* якорь для абсолютных всплывающих панелей */
   transition: outline-color 0.15s ease, background-color 0.15s ease;
 }
+
+.node__collapsed-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 3px;
+  font: var(--type-toolbar-label);
+  cursor: pointer;
+  z-index: 3;
+}
+
+.node__collapsed-marker--right,
+.node__collapsed-marker--left {
+  top: 50%;
+}
+
+.node__collapsed-marker--right {
+  left: 100%;
+  transform: translate(-50%, -50%);
+}
+
+.node__collapsed-marker--left {
+  right: 100%;
+  transform: translate(50%, -50%);
+}
+
+.node__collapsed-marker--down,
+.node__collapsed-marker--up {
+  left: 50%;
+}
+
+.node__collapsed-marker--down {
+  top: 100%;
+  transform: translate(-50%, -50%);
+}
+
+.node__collapsed-marker--up {
+  bottom: 100%;
+  transform: translate(-50%, 50%);
+}
+
+.node__body--collapsed-down + .node__comment {
+  margin-top: 15px;
+}
+
+.node__body--collapsed-right .node__panel--add-right { left: calc(100% + 16px); }
+.node__body--collapsed-left .node__panel--add-left { right: calc(100% + 16px); }
+.node__body--collapsed-down .node__panel--add-down { top: calc(100% + 16px); }
+.node__body--collapsed-up .node__panel--edit,
+.node__body--collapsed-up .node__panel--note-test { bottom: calc(100% + 16px); }
+
+.node__panel--add-left .node__btn--collapse img { transform: rotate(180deg); }
+.node__panel--add-down .node__btn--collapse img { transform: rotate(90deg); }
+.node__panel-add-group .node__btn--collapse img { transform: rotate(-90deg); }
 
 .node__text {
   outline: none;

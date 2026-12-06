@@ -42,6 +42,8 @@ var Actions = [
   { id: 'node_remove', name: 'Удалить', icon: 'assets/icons/trash.svg', smallicon: 'assets/icons/small/trash.svg', target: 'node' },
   // Без кнопок: вызываются горячими клавишами (Enter, Ctrl+Z/Ctrl+Y) и кнопками
   // Undo/Redo рядом с вкладками ribbon (ribbonRenderer.js).
+  { id: 'node_collapse', name: 'Свернуть', icon: 'assets/icons/small/collapse.svg', iconNeutral: true, target: 'node', lockedAvailable: true },
+  { id: 'node_expand', name: 'Развернуть', icon: 'assets/icons/small/collapse.svg', iconNeutral: true, target: 'node', lockedAvailable: true },
   { id: 'node_edit', name: 'Редактировать текст', target: 'node' },
   { id: 'edit_undo', name: 'Отменить', icon: 'assets/icons/small/undo.svg', lockedAvailable: true },
   { id: 'edit_redo', name: 'Повторить', icon: 'assets/icons/small/redo.svg', lockedAvailable: true },
