@@ -214,6 +214,68 @@ var Model = (function () {
   }
 
   /**
+   * Сосед узла по порядку среди узлов его уровня (delta = -1 — предыдущий,
+   * +1 — следующий) или null. Порядок — порядок детей в getChildren(); у детей
+   * корня сравниваются только узлы той же стороны (direction).
+   */
+  function getSibling(id, delta) {
+    var node = getNode(id);
+    if (!node || id === state.rootId) {
+      return null;
+    }
+    var direction = node.parentId === state.rootId ? getDirection(id) : null;
+    var siblings = getChildren(node.parentId).filter(function (child) {
+      return !direction || getDirection(child.id) === direction;
+    });
+    return siblings[siblings.indexOf(node) + delta] || null;
+  }
+
+  /**
+   * Меняет узел местами с соседом по порядку (delta = -1 / +1). Меняются
+   * позиции в state.nodes (порядок getChildren) и ручные смещения data.offset:
+   * каждый узел занимает место соседа вместе с его координатами.
+   */
+  function swapWithSibling(id, delta) {
+    if (isLocked()) {
+      return false;
+    }
+    var sibling = getSibling(id, delta);
+    if (!sibling) {
+      return false;
+    }
+    var node = getNode(id);
+    var keys = Object.keys(state.nodes);
+    var i = keys.indexOf(id);
+    var j = keys.indexOf(sibling.id);
+    keys[i] = sibling.id;
+    keys[j] = id;
+    var entries = keys.map(function (key) {
+      return state.nodes[key];
+    });
+    // Пересборка на месте: объект state.nodes остаётся тем же.
+    Object.keys(state.nodes).forEach(function (key) {
+      delete state.nodes[key];
+    });
+    keys.forEach(function (key, index) {
+      state.nodes[key] = entries[index];
+    });
+
+    var offset = node.data.offset;
+    var siblingOffset = sibling.data.offset;
+    if (siblingOffset) {
+      node.data.offset = siblingOffset;
+    } else {
+      delete node.data.offset;
+    }
+    if (offset) {
+      sibling.data.offset = offset;
+    } else {
+      delete sibling.data.offset;
+    }
+    return true;
+  }
+
+  /**
    * Удаляет узел. ВАЖНО: удаление НЕ каскадное — дети удаляемого узла
    * переносятся к его родителю. Корень удалить нельзя.
    */
@@ -774,6 +836,8 @@ var Model = (function () {
     getTestResult: getTestResult,
     clearTestResult: clearTestResult,
     getDirection: getDirection,
+    getSibling: getSibling,
+    swapWithSibling: swapWithSibling,
     setOffset: setOffset,
     addOffset: addOffset,
     clearOffset: clearOffset,

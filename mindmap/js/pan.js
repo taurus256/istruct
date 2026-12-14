@@ -90,7 +90,14 @@ var Pan = (function () {
     // сохраняем итоговую позицию панорамирования в модель данных активной
     // схемы, чтобы при следующем открытии показать ту же область. Храним в
     // координатах без запаса канвы и без учёта текущего масштаба.
-    if (wasDragging && typeof Storage !== 'undefined' && typeof Storage.setPan === 'function') {
+    if (wasDragging) {
+      save();
+    }
+  }
+
+  // Запоминает текущую позицию прокрутки в активной схеме (после drag и «Центрировать»).
+  function save() {
+    if (typeof Storage !== 'undefined' && typeof Storage.setPan === 'function') {
       var zoom = Render.getZoom();
       var position = Render.getScrollPosition();
       Storage.setPan(position.x / zoom, position.y / zoom);
@@ -138,6 +145,7 @@ var Pan = (function () {
   return {
     init: init,
     wasPanning: wasPanning,
+    save: save,
     restore: restore
   };
 })();

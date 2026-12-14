@@ -40,10 +40,15 @@ var Actions = [
   { id: 'node_add_link', name: 'Ссылка', icon: 'assets/icons/link.svg', target: 'nodeOrRoot' },
   { id: 'node_mark', name: 'Отметить', icon: 'assets/icons/check.svg', target: 'node', lockedAvailable: true },
   { id: 'node_remove', name: 'Удалить', icon: 'assets/icons/trash.svg', smallicon: 'assets/icons/small/trash.svg', target: 'node' },
+  // Сворачивает ветвь выделенного узла, а если она уже свёрнута — разворачивает.
+  // Кнопка ribbon подсвечена, когда потомки свёрнуты (app.js: updateCollapseButtonState).
+  { id: 'node_toggle_collapse', name: 'Свернуть ветвь', icon: 'assets/icons/collapse-branch.svg', target: 'node', lockedAvailable: true },
+  // Обмен местами с соседом по порядку (Ctrl+←/↑ и Ctrl+→/↓). Кнопки неактивны, если
+  // соседа нет (app.js: updateMoveButtonsState). Структура в режиме «только для чтения» не меняется.
+  { id: 'node_move_up', name: 'Вперед', icon: 'assets/icons/small/move-up.svg', target: 'node' },
+  { id: 'node_move_down', name: 'Назад', icon: 'assets/icons/small/move-down.svg', target: 'node' },
   // Без кнопок: вызываются горячими клавишами (Enter, Ctrl+Z/Ctrl+Y) и кнопками
   // Undo/Redo рядом с вкладками ribbon (ribbonRenderer.js).
-  { id: 'node_collapse', name: 'Свернуть', icon: 'assets/icons/small/collapse.svg', iconNeutral: true, target: 'node', lockedAvailable: true },
-  { id: 'node_expand', name: 'Развернуть', icon: 'assets/icons/small/collapse.svg', iconNeutral: true, target: 'node', lockedAvailable: true },
   { id: 'node_edit', name: 'Редактировать текст', target: 'node' },
   { id: 'edit_undo', name: 'Отменить', icon: 'assets/icons/small/undo.svg', lockedAvailable: true },
   { id: 'edit_redo', name: 'Повторить', icon: 'assets/icons/small/redo.svg', lockedAvailable: true },
@@ -60,11 +65,15 @@ var Actions = [
   { id: 'node_color_pink', name: 'Розовый', icon: 'assets/icons/node-color-pink.svg', target: 'node', lockedAvailable: true  },
   { id: 'node_color_blue', name: 'Голубой', icon: 'assets/icons/node-color-blue.svg', target: 'node', lockedAvailable: true  },
   { id: 'node_color_reset', name: 'По умолчанию', icon: 'assets/icons/node-color-reset.svg', target: 'node', lockedAvailable: true  },
+  // Настройки отображения узлов на уровне приложения (не входят в схему, хранятся в localStorage;
+  // см. app.js: ViewSettings). Кнопка подсвечена, пока элементы показываются.
+  { id: 'view_node_panels', name: 'Всплывающая панель', icon: 'assets/icons/node--panel-popup.svg', lockedAvailable: true },
+  { id: 'view_node_comments', name: 'Комментарии', icon: 'assets/icons/node-comment.svg', lockedAvailable: true },
   { id: 'help_docs', name: 'Справка', icon: 'assets/icons/book.svg', lockedAvailable: true },
   { id: 'notes_panel', name: 'Панель', icon: 'assets/icons/panel.svg', lockedAvailable: true },
   { id: 'theme_toggle', name: 'Тема', icon: 'assets/icons/theme.svg', iconNeutral: true, lockedAvailable: true },
   // Закрепление/скрытие ribbon-панели кнопок (ribbonRenderer.js); иконка и подпись меняются по режиму.
-  { id: 'ribbon_pin_toggle', name: 'Закрепить панель', icon: 'assets/icons/small/pin.svg', lockedAvailable: true },
+  { id: 'ribbon_pin_toggle', name: 'Развернуть панель', icon: 'assets/icons/small/panel-collapse.svg', lockedAvailable: true },
   // Вкладка ФАЙЛ ribbon (nonSwitching) и Alt+3 — открыть/закрыть панель схем.
   { id: 'files_panel', name: 'Файл', lockedAvailable: true },
 

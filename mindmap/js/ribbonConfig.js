@@ -70,15 +70,18 @@ var RibbonConfig = {
         {
           name: 'Действия',
           content: [
+	        { type: 'button', action: 'node_mark' },
+	        { type: 'button', action: 'node_toggle_collapse' },
+            { type: 'smallbutton', action: 'node_move_up' },
+            { type: 'smallbutton', action: 'node_move_down' },
             { type: 'button', action: 'node_remove' }
           ]
         },
         {
-          // 6 smallbutton подряд -> ribbonRenderer.js группирует их в 2
-          // колонки по 3 (см. SMALL_GROUP_SIZE в ribbonRenderer.js).
-          name: 'Свойства узла',
+          // smallbutton подряд группируются в колонки по SMALL_GROUP_SIZE
+          // (ribbonRenderer.js): 6 цветов + 2 кнопки порядка.
+          name: 'Цвет узла',
           content: [
-            { type: 'button', action: 'node_mark' },
             { type: 'smallbutton', action: 'node_color_yellow' },
             { type: 'smallbutton', action: 'node_color_gray' },
             { type: 'smallbutton', action: 'node_color_green' },
@@ -106,7 +109,9 @@ var RibbonConfig = {
           name: 'Показать',
           content: [
             { type: 'button', action: 'help_docs' },
-            { type: 'button', action: 'notes_panel' }
+            { type: 'button', action: 'notes_panel' },
+            { type: 'button', action: 'view_node_panels' },
+            { type: 'button', action: 'view_node_comments' }
           ]
         },
         {

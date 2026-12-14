@@ -120,6 +120,10 @@ document.addEventListener('DOMContentLoaded', function () {
   function onHistoryChange() {
     updateUndoRedoButtons();
     Search.refresh();
+    // Undo.push() вызывается ДО правки схемы — порядок соседей проверяем после неё.
+    requestAnimationFrame(function () {
+      updateMoveButtonsState(Render.getSelectedId());
+    });
   }
 
   if (typeof Undo !== 'undefined') {
@@ -285,6 +289,30 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
+  // "Свернуть ветвь" — модальная кнопка: подсвечена, когда у выделенного узла
+  // есть свёрнутые потомки (Model.isCollapsed).
+  function updateCollapseButtonState(id) {
+    var collapsed = !!(id && Model.isCollapsed(id));
+    var btns = document.querySelectorAll('[data-action="node_toggle_collapse"]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('ribbon-btn--selected', collapsed);
+    }
+  }
+
+  // Кнопки порядка узла неактивны, если у выделенного узла нет соседа в этом
+  // направлении (в т.ч. корень и отсутствие выделения).
+  var MOVE_ACTIONS = { node_move_up: -1, node_move_down: 1 };
+
+  function updateMoveButtonsState(id) {
+    Object.keys(MOVE_ACTIONS).forEach(function (actionId) {
+      var enabled = !!(id && Model.getSibling(id, MOVE_ACTIONS[actionId]));
+      var btns = document.querySelectorAll('[data-action="' + actionId + '"]');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].disabled = !enabled;
+      }
+    });
+  }
+
   // Группа "Цвета" — то же "модальная кнопка отражает состояние узла", что и
   // у "Отметить" выше, но тут подсвечивается РОВНО одна из 6 кнопок (цвет —
   // не независимый boolean-флаг, а один из взаимоисключающих вариантов).
@@ -297,6 +325,40 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     return action.slice(prefix.length);
   }
+
+  // Отображение элементов узла (всплывающие панели, комментарии) — настройка приложения в localStorage
+  // (как тема), не входит в экспорт схемы. Скрытие — CSS-классом на <html>
+  // (layout.css: .view-hide-node-panels/.view-hide-comments), поэтому перерисовка не нужна.
+  var VIEW_SETTINGS = {
+    view_node_panels: { storageKey: 'mindmap-view-node-panels', hideClass: 'view-hide-node-panels' },
+    view_node_comments: { storageKey: 'mindmap-view-node-comments', hideClass: 'view-hide-comments' }
+  };
+
+  function isViewSettingOn(actionId) {
+    return !document.documentElement.classList.contains(VIEW_SETTINGS[actionId].hideClass);
+  }
+
+  function syncViewSettingButtons(actionId) {
+    var on = isViewSettingOn(actionId);
+    var btns = document.querySelectorAll('[data-action="' + actionId + '"]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('ribbon-btn--selected', on);
+    }
+  }
+
+  function setViewSetting(actionId, on) {
+    var setting = VIEW_SETTINGS[actionId];
+    document.documentElement.classList.toggle(setting.hideClass, !on);
+    try { localStorage.setItem(setting.storageKey, on ? '1' : '0'); } catch (e) {}
+    syncViewSettingButtons(actionId);
+  }
+
+  Object.keys(VIEW_SETTINGS).forEach(function (actionId) {
+    var saved = null;
+    try { saved = localStorage.getItem(VIEW_SETTINGS[actionId].storageKey); } catch (e) {}
+    document.documentElement.classList.toggle(VIEW_SETTINGS[actionId].hideClass, saved === '0');
+    syncViewSettingButtons(actionId);
+  });
 
   // Подсветка кнопок "Тема" (может быть несколько — по data-action).
   function updateThemeButtonState() {
@@ -328,7 +390,9 @@ document.addEventListener('DOMContentLoaded', function () {
   Render.setOnSelectionChange(function (id) {
     routeSelection(id);
     updateMarkButtonState(id);
+    updateCollapseButtonState(id);
     updateColorButtonsState(id);
+    updateMoveButtonsState(id);
   });
 
   // Клик по кнопке «открыть заметку/тест» на узле (render.js) уже выделил
@@ -416,6 +480,7 @@ document.addEventListener('DOMContentLoaded', function () {
     },
     scheme_center: function () {
       Render.centerScheme();
+      Pan.save();
     },
     node_add_text: addChildOfType('main'),
     node_add_test: addChildOfType('test'),
@@ -423,13 +488,33 @@ document.addEventListener('DOMContentLoaded', function () {
     node_remove: function (nodeId) {
       Render.deleteNode(nodeId);
     },
-    node_collapse: Render.collapseNode,
-    node_expand: Render.expandNode,
+    node_move_up: function (nodeId) {
+      Render.moveNodeOrder(nodeId, -1);
+      updateMoveButtonsState(Render.getSelectedId());
+    },
+    node_move_down: function (nodeId) {
+      Render.moveNodeOrder(nodeId, 1);
+      updateMoveButtonsState(Render.getSelectedId());
+    },
+    node_toggle_collapse: function (nodeId, options) {
+      Render.toggleNodeCollapsed(nodeId, options);
+      updateCollapseButtonState(Render.getSelectedId());
+    },
     node_edit: function (nodeId) {
       Render.editNode(nodeId);
     },
     node_comment: function (nodeId) {
+      // Редактировать невидимый комментарий нельзя — включаем их отображение.
+      if (!isViewSettingOn('view_node_comments')) {
+        setViewSetting('view_node_comments', true);
+      }
       Render.editOrAddComment(nodeId);
+    },
+    view_node_panels: function () {
+      setViewSetting('view_node_panels', !isViewSettingOn('view_node_panels'));
+    },
+    view_node_comments: function () {
+      setViewSetting('view_node_comments', !isViewSettingOn('view_node_comments'));
     },
     node_reset_position: function (nodeId) {
       Render.resetPosition(nodeId);
@@ -472,6 +557,8 @@ document.addEventListener('DOMContentLoaded', function () {
       alert('Импорт MD — в разработке');
     }
   });
+
+  updateMoveButtonsState(null);
 
   importInput.addEventListener('change', function (e) {
     var file = e.target.files[0];
@@ -560,6 +647,15 @@ document.addEventListener('DOMContentLoaded', function () {
         runHotkey(e, 'edit_redo');
         return;
       }
+      // Ctrl+←/↑ — узел выше по порядку, Ctrl+→/↓ — ниже.
+      if (!e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowUp')) {
+        runHotkey(e, 'node_move_up');
+        return;
+      }
+      if (!e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) {
+        runHotkey(e, 'node_move_down');
+        return;
+      }
     }
 
     // Навигация между узлами стрелками — только чистые стрелки (без
@@ -586,13 +682,20 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing &&
         (e.key === '+' || e.key === '-' || e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) {
-      runHotkey(e, e.key === '+' || e.code === 'NumpadAdd' ? 'node_expand' : 'node_collapse');
+      // Клавиши задают направление явно (в отличие от переключателя на ribbon).
+      if (e.key === '+' || e.code === 'NumpadAdd') {
+        Render.expandNode(Render.getSelectedId());
+      } else {
+        Render.collapseNode(Render.getSelectedId());
+      }
+      updateCollapseButtonState(Render.getSelectedId());
+      e.preventDefault();
       return;
     }
     if (e.key === 'Delete') {
       runHotkey(e, 'node_remove');
     } else if (e.key === 'Enter') {
-      if (active && active.matches('.node__collapsed-marker, .node__btn--collapse')) {
+      if (active && active.matches('.node__collapsed-marker')) {
         return; // Нативный Enter нажимает кнопку, а не включает редактирование узла.
       }
       runHotkey(e, 'node_edit');

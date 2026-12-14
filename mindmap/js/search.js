@@ -59,7 +59,7 @@ var Search = (function () {
     barEl.appendChild(inputEl);
 
     barEl.appendChild(createIconButton('search-box__clear', 'assets/icons/small/clear-text.svg', 'Стереть текст', clearQuery));
-    barEl.appendChild(createIconButton('search-box__close', 'assets/icons/small/close.svg', 'Закрыть поиск (Esc)', close));
+    barEl.appendChild(createIconButton('search-box__close', 'assets/icons/small/close.svg', 'Закрыть панель поиска (Esc)', close));
 
     resultsEl = document.createElement('div');
     resultsEl.className = 'search-results';

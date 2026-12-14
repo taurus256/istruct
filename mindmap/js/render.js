@@ -486,7 +486,12 @@ var Render = (function () {
     // геометрией, не обязанной быть прямо над боксом по высоте вплотную.
     // Элемент панели существует в DOM всегда (видимость переключается CSS
     // по классу node--selected), поэтому его rect корректен уже сейчас.
+    // Скрытая настройкой «Панели узлов» (display: none) панель не имеет
+    // геометрии (rect из нулей) — её не учитываем.
     var panel = box.querySelector('.node__panel--edit');
+    if (panel && !panel.getClientRects().length) {
+      panel = null;
+    }
     var topEdge = (panel ? Math.min(nodeRect.top, panel.getBoundingClientRect().top) : nodeRect.top);
 
     if (nodeRect.left < contRect.left) {
@@ -855,19 +860,11 @@ var Render = (function () {
         bodyEl.classList.add('node__body--collapsed-' + direction);
         bodyEl.appendChild(createCollapsedMarker(node.id, direction));
       }
-      var showCollapse = hasChildren && !collapsed;
-      if (!addableTypes.length && !showCollapse) {
+      if (!addableTypes.length) {
         return;
       }
       var panel = document.createElement('span');
-      var options = isRoot ? { direction: direction } : undefined;
-      if (showCollapse && direction !== 'left') {
-        appendNodeActionButton(panel, 'node_collapse', node.id, 'node__btn--collapse', null, options);
-      }
       makeAddButtons(panel, node.id, isRoot ? direction : undefined, addableTypes);
-      if (showCollapse && direction === 'left') {
-        appendNodeActionButton(panel, 'node_collapse', node.id, 'node__btn--collapse', null, options);
-      }
       if (direction === 'up') {
         panel.className = 'node__panel-add-group';
         editPanel.insertBefore(panel, editPanel.firstChild);
@@ -1051,9 +1048,45 @@ var Render = (function () {
     marker.setAttribute('aria-label', 'Развернуть. Скрыто узлов: ' + count);
     marker.addEventListener('click', function (e) {
       e.stopPropagation();
-      ActionManager.run('node_expand', nodeId, isRoot ? { direction: direction } : undefined);
+      ActionManager.run('node_toggle_collapse', nodeId, isRoot ? { direction: direction } : undefined);
     });
     return marker;
+  }
+
+  // Положение тела узла в видимой области контейнера (null, если узла нет в DOM).
+  function getNodeViewportPosition(id) {
+    var body = nodeBodyEls[id];
+    if (!body) {
+      return null;
+    }
+    var rect = body.getBoundingClientRect();
+    var contRect = container.getBoundingClientRect();
+    return { x: rect.left - contRect.left, y: rect.top - contRect.top };
+  }
+
+  // renderAll() сохраняет прокрутку в координатах схемы, но дерево центрируется
+  // flex-раскладкой, поэтому при смене размеров дерева узел смещается на экране.
+  // Возвращаем узел на прежнее экранное место прокруткой (setScrollPosition сам ограничит
+  // её габаритами схемы).
+  function keepNodeViewportPosition(id, before) {
+    var after = before && getNodeViewportPosition(id);
+    if (!after || (after.x === before.x && after.y === before.y)) {
+      return;
+    }
+    var position = getScrollPosition();
+    setScrollPosition(position.x + after.x - before.x, position.y + after.y - before.y);
+  }
+
+  // Меняет узел местами с соседом по порядку (delta = -1 вверх / +1 вниз).
+  function moveNodeOrder(id, delta) {
+    if (!Model.getSibling(id, delta) || Model.isLocked()) {
+      return;
+    }
+    Undo.push();
+    Model.swapWithSibling(id, delta);
+    Storage.save();
+    renderAll();
+    scrollNodeIntoViewIfNeeded(id);
   }
 
   function setNodeCollapsed(id, collapsed, options) {
@@ -1072,7 +1105,9 @@ var Render = (function () {
     var selectionChanged = visibleId !== selectedId;
     selectedId = visibleId;
     Storage.save();
+    var anchorBefore = getNodeViewportPosition(id);
     renderAll();
+    keepNodeViewportPosition(id, anchorBefore);
     if (selectionChanged) {
       notifySelectionChanged();
     }
@@ -1532,7 +1567,8 @@ var Render = (function () {
       var mnX = Infinity;
       var mnY = Infinity;
       function consider(el) {
-        if (!el) {
+        // Скрытая (display: none) панель отдаёт нулевой rect — это не «уход в минус».
+        if (!el || !el.getClientRects().length) {
           return;
         }
         var r = el.getBoundingClientRect();
@@ -2010,6 +2046,10 @@ var Render = (function () {
     centerOnNode: centerOnNode,
     collapseNode: function (id, options) { setNodeCollapsed(id, true, options); },
     expandNode: function (id, options) { setNodeCollapsed(id, false, options); },
+    moveNodeOrder: moveNodeOrder,
+    toggleNodeCollapsed: function (id, options) {
+      setNodeCollapsed(id, !Model.isCollapsed(id, options && options.direction), options);
+    },
     whenGeometrySettled: whenGeometrySettled
   };
 })();

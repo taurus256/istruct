@@ -31,8 +31,8 @@ var RibbonRenderer = (function () {
   // видна только строка вкладок, а по клику на вкладку строка групп открывается
   // оверлеем поверх схемы (peek). Режим — чисто UI-настройка в localStorage.
   var PINNED_STORAGE_KEY = 'mindmap-ribbon-pinned';
-  var PIN_ICON_PINNED = 'assets/icons/small/pin.svg';
-  var PIN_ICON_UNPINNED = 'assets/icons/small/unpin.svg';
+  var PANEL_ICON_UNWRAP = 'assets/icons/small/panel-unwrap.svg';
+  var PANEL_ICON_COLLAPSE = 'assets/icons/small/panel-collapse.svg';
   var toolbarEl = null;
   var pinBtn = null;
   var pinned = true;
@@ -172,8 +172,8 @@ var RibbonRenderer = (function () {
 
   function applyPinMode() {
     toolbarEl.classList.toggle('ribbon-toolbar--unpinned', !pinned);
-    pinBtn.querySelector('img').src = pinned ? PIN_ICON_PINNED : PIN_ICON_UNPINNED;
-    pinBtn.title = pinned ? 'Открепить панель' : 'Закрепить панель';
+    pinBtn.querySelector('img').src = pinned ? PANEL_ICON_COLLAPSE : PANEL_ICON_UNWRAP;
+    pinBtn.title = pinned ? 'Свернуть панель' : 'Развернуть панель';
   }
 
   function togglePinned() {

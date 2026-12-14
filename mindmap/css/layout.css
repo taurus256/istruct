@@ -288,7 +288,7 @@ h1 {
 }
 
 .ribbon-tab {
-  padding: 8px 14px 6px;
+  padding: 8px 12px 4px;
   font: var(--type-panel-title);
   border: 1px solid transparent;
   background: transparent;
@@ -503,8 +503,7 @@ h1 {
    та же логика: #1A1A1A сливается с тёмным фоном панели (--panel-bg). */
 .node__panel img[src$="/small/comment.svg"],
 .node__panel img[src$="/small/text.svg"],
-.node__panel img[src$="/small/undo-2.svg"],
-.node__panel .node__btn--collapse img {
+.node__panel img[src$="/small/undo-2.svg"] {
   filter: invert(var(--ribbon-icon-invert, 0)) brightness(calc(1 + var(--ribbon-icon-invert, 0) * 1.5));
 }
 
@@ -548,7 +547,12 @@ h1 {
   white-space: nowrap;
 }
 
-.ribbon-small-btn:hover {
+.ribbon-small-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ribbon-small-btn:hover:not(:disabled) {
   background: var(--ribbon-btn-hover-bg, #eef3fb);
   border-color: var(--ribbon-btn-hover-border, #b7cbe0);
 }
@@ -1140,10 +1144,6 @@ h1 {
 .node__body--collapsed-up .node__panel--edit,
 .node__body--collapsed-up .node__panel--note-test { bottom: calc(100% + 16px); }
 
-.node__panel--add-left .node__btn--collapse img { transform: rotate(180deg); }
-.node__panel--add-down .node__btn--collapse img { transform: rotate(90deg); }
-.node__panel-add-group .node__btn--collapse img { transform: rotate(-90deg); }
-
 .node__text {
   outline: none;
   min-width: 20px;
@@ -1181,6 +1181,13 @@ h1 {
   user-select: text;
 }
 
+/* Настройки отображения узлов (классы на <html> ставит app.js, действия view_node_*). */
+/* visibility, а не display: место под комментарий сохраняется, и схема не смещается
+   при включении/отключении комментариев. */
+.view-hide-comments .node__comment {
+  visibility: hidden;
+}
+
 /* ---------- Всплывающие панели узла ---------- */
 
 /* Общее для всех панелей: абсолютно позиционированы относительно
@@ -1200,6 +1207,10 @@ h1 {
   pointer-events: none;
   transition: opacity 0.12s ease;
   z-index: 4;
+}
+
+.view-hide-node-panels .node__panel:not(.node__panel--note-test) {
+  display: none;
 }
 
 /* edit и add-по-направлению панели — только для выделенного узла (было по hover
