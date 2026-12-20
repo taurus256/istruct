@@ -836,6 +836,13 @@ var Render = (function () {
     textEl.textContent = node.text;
     bodyEl.appendChild(textEl);
 
+    // Кнопка открытия заметки/теста — встроена в узел сразу после названия и
+    // видна постоянно, независимо от наведения или выделения узла.
+    var noteTestBtn = createNoteTestButton(node.id);
+    if (noteTestBtn) {
+      bodyEl.appendChild(noteTestBtn);
+    }
+
     // Фиксированная панель редактирования (удаление, комментарий, сброс
     // позиции) — сверху бокса с привязкой к правому краю; видна при hover.
     var editPanel = buildEditPanel(node, typeDef, isRoot);
@@ -879,33 +886,6 @@ var Render = (function () {
       }
     });
 
-    // Если у корневого узла есть заметка/тест — встраиваем кнопку открытия
-    // в ту же (единственную для root) панель действий — вместо отдельной попап-панели,
-    // чтобы не создавать вторую панель над боксом. Условие строго isRoot (НЕ
-    // направление 'up') — у обычных узлов с унаследованным направлением 'up' кнопка
-    // встраиваться НЕ должна — для них действует только отдельный попап ниже.
-    if (isRoot) {
-      var mergedNoteTestBtn = createNoteTestButton(node.id);
-      if (mergedNoteTestBtn) {
-        editPanel.appendChild(mergedNoteTestBtn);
-      }
-    }
-
-    // Отдельная попап-панель «открыть заметку/тест» — создаётся для ЛЮБОГО узла
-    // (включая root — видна при наведении, пока он не выделен), когда у узла есть
-    // note/test. Взаимное исключение с editPanel обеспечено CSS (см. layout.css): эта панель
-    // видна только у НЕвыделенного узла (:hover:not(.node--selected)), а editPanel —
-    // только у выделенного (.node--selected), поэтому одновременной видимости обеих
-    // не бывает. Обычные узлы (не root) при выделении не показывают кнопку вовсе
-    // (осознанный пробел в ТЗ: встраивание в edit-панель специфицировано только для root).
-    var noteTestBtn = createNoteTestButton(node.id);
-    if (noteTestBtn) {
-      var noteTestPanel = document.createElement('span');
-      noteTestPanel.className = 'node__panel node__panel--note-test';
-      noteTestPanel.appendChild(noteTestBtn);
-      bodyEl.appendChild(noteTestPanel);
-    }
-
     bodyEl.appendChild(editPanel);
 
     box.appendChild(bodyEl);
@@ -944,8 +924,8 @@ var Render = (function () {
     // чтобы клик не доходил до фона канвы (там нет своего contextmenu-
     // обработчика сейчас, но так симметрично обычному click-обработчику выше).
     // Меню ставится ЛЕВЫМ ВЕРХНИМ углом точно в курсор (options.atPoint), а
-    // не у границ узла — перекрытие с попап-панелями самого узла (edit/add/
-    // note-test) при этом ожидаемо, это не баг (см. positionAtPoint).
+    // не у границ узла — перекрытие с попап-панелями самого узла (edit/add)
+    // при этом ожидаемо, это не баг (см. positionAtPoint).
     // Видимость части пунктов (Создать детей.../Сбросить позицию/Открыть
     // заметку.../Удалить) зависит от состояния ИМЕННО ЭТОГО узла на момент
     // клика — вычисляем свежо, а не берём из замыкания renderNodeBox (node
@@ -1186,18 +1166,8 @@ var Render = (function () {
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'node__btn node__btn--note-test';
-    if (hasTest) {
-      btn.title = 'Открыть тест';
-      // Тот же паттерн light/dark, что и у кнопок добавления типа test (makeAddButtons):
-      // обе иконки в DOM, нужную показывает CSS по data-theme.
-      btn.innerHTML =
-        '<img class="node__btn__icon--light" src="assets/icons/small/test.svg" alt="">' +
-        '<img class="node__btn__icon--dark" src="assets/icons/small/dark/test.svg" alt="">';
-    } else {
-      btn.title = 'Открыть заметку';
-      // Для заметки тёмного варианта иконки нет — одинаково в обеих темах.
-      btn.innerHTML = '<img src="assets/icons/small/note.svg" alt="">';
-    }
+    btn.title = hasTest ? 'Открыть тест' : 'Открыть заметку';
+    btn.innerHTML = '<img src="assets/icons/small/content.svg" alt="">';
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
       ActionManager.run(actionId, nodeId);
@@ -1554,8 +1524,8 @@ var Render = (function () {
 
     // Измеряет минимальные координаты всех узлов в системе контента. Учитываем
     // не только сам бокс узла, но и его всплывающие панели, уходящие ЕЩЁ
-    // ДАЛЬШЕ вверх/влево за пределы бокса (node__panel--edit/--note-test —
-    // выше бокса, node__panel--add-left — левее): иначе компенсация доводит
+    // ДАЛЬШЕ вверх/влево за пределы бокса (node__panel--edit — выше бокса,
+    // node__panel--add-left — левее): иначе компенсация доводит
     // до GUTTER только сам бокс, а его панель (например, кнопки добавления у
     // узла, перетащенного вручную через data.offset близко к верхнему краю —
     // см. баг с "Feed-forward слой" в mindmap (3).json) всё равно остаётся в
@@ -1584,7 +1554,6 @@ var Render = (function () {
           return;
         }
         consider(box.querySelector('.node__panel--edit'));
-        consider(box.querySelector('.node__panel--note-test'));
         consider(box.querySelector('.node__panel--add-left'));
       });
       return { x: mnX, y: mnY };

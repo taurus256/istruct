@@ -119,6 +119,11 @@ var TestPanel = (function () {
     return node ? node.text : '';
   }
 
+  function headerTitle(nodeId) {
+    var node = nodeId != null ? Model.getNode(nodeId) : null;
+    return node ? node.text : 'ТЕСТ';
+  }
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -160,7 +165,7 @@ var TestPanel = (function () {
   function renderEmpty(nodeId) {
     var title = (nodeId != null) ? nodeTitle(nodeId) : '';
     viewEl.innerHTML =
-      headerHtml('ТЕСТ') +
+      headerHtml(headerTitle(nodeId)) +
       '<div class="test-body">' +
         '<div class="test-node-title">' + esc(title) + '</div>' +
         '<div class="test-divider"></div>' +
@@ -184,7 +189,7 @@ var TestPanel = (function () {
     var threshold = test.passThreshold;
 
     viewEl.innerHTML =
-      headerHtml('ТЕСТ') +
+      headerHtml(headerTitle(nodeId)) +
       '<div class="test-body">' +
         '<div class="test-node-title">' + esc(nodeTitle(nodeId)) + '</div>' +
         '<div class="test-divider"></div>' +
@@ -280,7 +285,7 @@ var TestPanel = (function () {
     }
 
     viewEl.innerHTML =
-      headerHtml('ТЕСТ') +
+      headerHtml(headerTitle(attempt.nodeId)) +
       '<div class="test-body">' +
         '<div class="test-node-title test-node-title--upper">' + esc(nodeTitle(attempt.nodeId)) + '</div>' +
         '<div class="test-nav">' +
