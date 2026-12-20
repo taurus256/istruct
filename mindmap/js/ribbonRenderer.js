@@ -59,6 +59,22 @@ var RibbonRenderer = (function () {
     return icon;
   }
 
+  // Подпись кнопки: если в имени действия больше одного слова и первое слово
+  // длиннее 5 символов, после него принудительно ставится перенос строки
+  // (короткие предлоги/частицы вроде "По", "В" на отдельной строке не
+  // оставляем). Текст добавляется через узлы DOM, без innerHTML — имя из
+  // реестра действий не интерпретируется как разметка.
+  function fillLabel(labelEl, name) {
+    var match = /^(\S+)\s+(\S.*)$/.exec(name || '');
+    if (match && match[1].length > 5) {
+      labelEl.appendChild(document.createTextNode(match[1]));
+      labelEl.appendChild(document.createElement('br'));
+      labelEl.appendChild(document.createTextNode(match[2]));
+    } else {
+      labelEl.textContent = name;
+    }
+  }
+
   function createButton(item) {
     var action = resolveAction(item);
     var btn = document.createElement('button');
@@ -68,7 +84,7 @@ var RibbonRenderer = (function () {
     btn.appendChild(createIconEl(action));
     var label = document.createElement('span');
     label.className = 'ribbon-btn__label';
-    label.textContent = action.name;
+    fillLabel(label, action.name);
     btn.appendChild(label);
     return btn;
   }
@@ -88,7 +104,7 @@ var RibbonRenderer = (function () {
     btn.appendChild(icon);
     var label = document.createElement('span');
     label.className = 'ribbon-small-btn__label';
-    label.textContent = action.name;
+    fillLabel(label, action.name);
     btn.appendChild(label);
     return btn;
   }
