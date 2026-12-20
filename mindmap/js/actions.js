@@ -41,7 +41,8 @@ var Actions = [
   { id: 'node_mark', name: 'Отметить', icon: 'assets/icons/check.svg', target: 'node', lockedAvailable: true },
   { id: 'node_remove', name: 'Удалить', icon: 'assets/icons/trash.svg', smallicon: 'assets/icons/small/trash.svg', target: 'node' },
   // Сворачивает ветвь выделенного узла, а если она уже свёрнута — разворачивает.
-  // Кнопка ribbon подсвечена, когда потомки свёрнуты (app.js: updateCollapseButtonState).
+  // Кнопка ribbon доступна только при наличии дочерних узлов и подсвечена,
+  // когда потомки свёрнуты (app.js: updateCollapseButtonState).
   { id: 'node_toggle_collapse', name: 'Свернуть ветвь', icon: 'assets/icons/collapse-branch.svg', target: 'node', lockedAvailable: true },
   // Обмен местами с соседом по порядку (Ctrl+←/↑ и Ctrl+→/↓). Кнопки неактивны, если
   // соседа нет (app.js: updateMoveButtonsState). Структура в режиме «только для чтения» не меняется.

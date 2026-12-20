@@ -289,12 +289,14 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  // "Свернуть ветвь" — модальная кнопка: подсвечена, когда у выделенного узла
-  // есть свёрнутые потомки (Model.isCollapsed).
+  // "Свернуть ветвь" — доступна только у выделенного узла с дочерними узлами;
+  // подсвечена (активна), когда его потомки свёрнуты (Model.isCollapsed).
   function updateCollapseButtonState(id) {
-    var collapsed = !!(id && Model.isCollapsed(id));
+    var hasChildren = !!(id && Model.getChildren(id).length > 0);
+    var collapsed = hasChildren && Model.isCollapsed(id);
     var btns = document.querySelectorAll('[data-action="node_toggle_collapse"]');
     for (var i = 0; i < btns.length; i++) {
+      btns[i].disabled = !hasChildren;
       btns[i].classList.toggle('ribbon-btn--selected', collapsed);
     }
   }
@@ -559,6 +561,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   updateMoveButtonsState(null);
+  updateCollapseButtonState(null);
 
   importInput.addEventListener('change', function (e) {
     var file = e.target.files[0];

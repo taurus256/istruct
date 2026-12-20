@@ -454,9 +454,14 @@ h1 {
   max-width: 108`px;
 }
 
-.ribbon-btn:hover {
+.ribbon-btn:hover:not(:disabled) {
   background: var(--ribbon-btn-hover-bg, #eef3fb);
   border-color: var(--ribbon-btn-hover-border, #b7cbe0);
+}
+
+.ribbon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .ribbon-btn--selected {
