@@ -1,7 +1,7 @@
 <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g clip-path="url(#clip0_export_word)">
-<path d="M24 6L34 20H28V40H20V20H14L24 6Z" fill="#78B9ED" stroke-width="2" stroke="#185ABD"/>
-<rect x="27" y="30" width="18" height="14" rx="3" fill="#005FB8" stroke="#185ABD" stroke-width="1.5"/>
+<path d="M24 6L34 20H28V40H20V20H14L24 6Z" fill="#41A5EE" stroke="#8A8A8A"/>
+<rect x="27" y="30" width="18" height="14" rx="3" fill="#2B7CD3" stroke="#185ABD" stroke-width="1.5"/>
 <path d="M11.95 21h-1.8l-2.1-6.9-2.2 6.9h-1.8l-2-10h1.8l1.4 7 2.1-6.8h1.5l2 6.8 1.4-7h1.7z" fill="#FFFFFF" stroke="none" transform="translate(36 37) scale(0.8) translate(-8 -16)"/>
 </g>
 <defs>
