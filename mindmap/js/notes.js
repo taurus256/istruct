@@ -27,6 +27,7 @@ var Notes = (function () {
   // DOM-ссылки (заполняются в init()).
   var viewEl = null;      // #notes-view
   var titleEl = null;     // .notes-panel__title
+  var iconEl = null;      // .notes-panel__icon img
   var toolbarEl = null;
   var sourceEl = null;    // <textarea>
   var visualEl = null;    // contenteditable <div>
@@ -44,6 +45,7 @@ var Notes = (function () {
   function init() {
     viewEl = document.getElementById('notes-view');
     titleEl = viewEl ? viewEl.querySelector('.notes-panel__title') : null;
+    iconEl = viewEl ? viewEl.querySelector('.notes-panel__icon img') : null;
     toolbarEl = document.getElementById('notes-toolbar');
     sourceEl = document.getElementById('notes-source');
     visualEl = document.getElementById('notes-visual');
@@ -127,8 +129,9 @@ var Notes = (function () {
 
     var md = '';
     var title = 'Заметка';
+    var node = null;
     if (currentNodeId != null) {
-      var node = Model.getNode(currentNodeId);
+      node = Model.getNode(currentNodeId);
       if (node) {
         title = node.text;
       }
@@ -137,6 +140,11 @@ var Notes = (function () {
     }
     if (titleEl) {
       titleEl.textContent = title;
+    }
+    if (iconEl) {
+      iconEl.src = (node && node.type === 'link')
+        ? 'assets/icons/link.svg'
+        : 'assets/icons/type.svg';
     }
 
     // Заметки редактируются и в схеме курса ("locked") — это конспект учащегося.

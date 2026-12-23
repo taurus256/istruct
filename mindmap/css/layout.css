@@ -1091,6 +1091,7 @@ h1 {
   color: var(--node-text-color);
   box-shadow: var(--node-shadow);
   display: inline-flex;
+  gap: 6px;
   align-items: center;
   position: relative; /* якорь для абсолютных всплывающих панелей */
   transition: outline-color 0.15s ease, background-color 0.15s ease;
@@ -1316,11 +1317,11 @@ h1 {
   align-items: center;
   justify-content: center;
   border: 1px solid var(--node-panel-btn-border, rgba(0, 0, 0, 0.15));
-  background: var(--node-panel-btn-bg, rgba(255, 255, 255, 0.7));
+  background: none;
   border-radius: var(--radius-button);
   font-size: 12px;
   line-height: 1;
-  padding: 4px 4px;
+  padding: 0px 0px;
   cursor: pointer;
   color: var(--node-text-color, inherit);
 }

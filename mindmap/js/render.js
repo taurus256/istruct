@@ -1166,7 +1166,7 @@ var Render = (function () {
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'node__btn node__btn--note-test';
-    btn.title = hasTest ? 'Открыть тест' : 'Открыть заметку';
+    btn.title = hasTest ? 'Открыть тест' : 'Показать текст';
     btn.innerHTML = '<img src="assets/icons/small/content.svg" alt="">';
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
