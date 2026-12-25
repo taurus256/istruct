@@ -94,30 +94,9 @@ var RibbonConfig = {
           name: 'Вид',
           content: [
             { type: 'button', action: 'notes_panel' },
-//            { type: 'button', action: 'help_docs' },
             { type: 'smallbutton', action: 'scheme_zoom_in' },
-            { type: 'smallbutton', action: 'scheme_zoom_out' }
-
-          ]
-        }
-      ]
-    },
-{
-      name: 'Вид',
-      groups: [
-        {
-          name: 'Показать',
-          content: [
-            { type: 'button', action: 'help_docs' },
-            { type: 'button', action: 'notes_panel' },
-            { type: 'button', action: 'view_node_panels' },
-            { type: 'button', action: 'view_node_comments' }
-          ]
-        },
-        {
-          name: 'Инструменты',
-          content: [
-            { type: 'button', action: 'theme_toggle' }
+            { type: 'smallbutton', action: 'scheme_zoom_out' },
+            { type: 'button', action: 'help_docs' }
           ]
         }
       ]
@@ -126,13 +105,36 @@ var RibbonConfig = {
       name: 'Схема',
       groups: [
         {
-          name: 'Действия со схемой',
+          name: 'Данные схемы',
           content: [
             { type: 'button', action: 'scheme_import' },
             { type: 'button', action: 'scheme_export' },
-            { type: 'button', action: 'scheme_export_word' },
             { type: 'button', action: 'scheme_export_locked' },
             { type: 'button', action: 'scheme_clear' }
+          ]
+        },
+        {
+          name: 'Экспорт',
+          content: [
+            { type: 'button', action: 'scheme_export_word' }
+          ]
+        }
+      ]
+    },
+    {
+      name: 'Настройки',
+      groups: [
+        {
+          name: 'Узлы',
+          content: [
+            { type: 'button', action: 'view_node_panels' },
+            { type: 'button', action: 'view_node_comments' }
+          ]
+        },
+        {
+          name: 'Общие',
+          content: [
+            { type: 'button', action: 'theme_toggle' }
           ]
         }
       ]
