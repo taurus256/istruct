@@ -34,6 +34,7 @@ var Actions = [
   { id: 'scheme_import', name: 'Загрузить из файла', icon: 'assets/icons/arrow-down.svg', smallicon: 'assets/icons/small/import-json.svg', lockedAvailable: true },
   { id: 'scheme_export', name: 'Сохранить в файл', icon: 'assets/icons/arrow-up.svg', smallicon: 'assets/icons/small/export-json.svg' },
   { id: 'scheme_export_locked', name: 'Экспортировать курс', icon: 'assets/icons/export_locked.svg', smallicon: 'assets/icons/small/export_locked.svg', lockedAvailable: true },
+  { id: 'scheme_export_word', name: 'Экспорт в Word', icon: 'assets/icons/export-word.svg', target: 'nodeOrRoot', lockedAvailable: true },
   { id: 'scheme_clear', name: 'Очистить', icon: 'assets/icons/eracer.svg' },
   { id: 'node_add_text', name: 'Текст', icon: 'assets/icons/type.svg', iconNeutral: true, target: 'nodeOrRoot' },
   { id: 'node_add_test', name: 'Тест', icon: 'assets/icons/test.svg', target: 'nodeOrRoot' },

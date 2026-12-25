@@ -460,6 +460,9 @@ document.addEventListener('DOMContentLoaded', function () {
     scheme_export_locked: function () {
       Storage.exportLocked();
     },
+    scheme_export_word: function (nodeId) {
+      WordExport.exportFromNode(nodeId);
+    },
     scheme_clear: function () {
       var confirmed = window.confirm('Вы уверены, что хотите очистить схему и все данные?');
       if (!confirmed) {
