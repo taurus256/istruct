@@ -365,6 +365,16 @@
   box-shadow: var(--root-shadow);
 }
 
+/* Иконка «Показать текст» встроена в бокс узла (прямой потомок), а серый штрих SVG неконтрастен
+   на тёмно-синем фоне корня в светлой теме. Попап-панели узла свой фон имеют, их не затрагиваем. */
+:root:not([data-theme="dark"]) .node--root > .node__btn--note-test img {
+  filter: brightness(0) invert(1);
+}
+
+:root:not([data-theme="dark"]) .node--root > .node__btn--note-test:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
 /* Защита инварианта "корневой узел не отмечается" (см. data.marked в
    model.js) и на случай, если data.marked у root всё же окажется true —
    например, в легаси/вручную отредактированном JSON. Render.toggleMarked
