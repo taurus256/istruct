@@ -145,11 +145,14 @@ var Notes = (function () {
 
     // Заметки редактируются и в схеме курса ("locked") — это конспект учащегося.
     var editable = currentNodeId != null;
+    var placeholder = editable ? 'Добавьте текст узла' : 'Узел не выбран';
     if (sourceEl) {
+      sourceEl.placeholder = placeholder;
       sourceEl.value = md;
       sourceEl.disabled = !editable;
     }
     if (visualEl) {
+      visualEl.dataset.placeholder = placeholder;
       visualEl.innerHTML = md ? mdToHtml(md) : '';
       visualEl.setAttribute('contenteditable', editable ? 'true' : 'false');
     }
