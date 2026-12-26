@@ -431,7 +431,9 @@ h1 {
 
 .ribbon-divider {
   width: 1px;
-  height: 100%;
+  /* Растягиванием, а не height:100%: у выпадающей (absolute) строки групп высота auto,
+     процент от неё схлопывался в 0 и линия не была видна. */
+  align-self: stretch;
   background: var(--ribbon-divider-color, #d2d2d2);
   opacity: 0.7;
   flex: 0 0 auto;
