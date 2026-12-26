@@ -2031,7 +2031,7 @@ body.mm-resizing .panel-resize-handle {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 4px 16px;
   border-bottom: 1px solid var(--notes-inner-border, #e5e7eb);
   flex: 0 0 auto;
 }
@@ -2050,13 +2050,19 @@ body.mm-resizing .panel-resize-handle {
 }
 
 .side-view__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
   border: none;
   background: transparent;
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
   color: var(--text-muted, #6b7280);
-  padding: 2px 6px;
+  padding: 0;
   border-radius: var(--radius-button);
 }
 

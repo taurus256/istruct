@@ -128,18 +128,14 @@ var Notes = (function () {
     currentNodeId = (id != null) ? id : null;
 
     var md = '';
-    var title = 'Заметка';
     var node = null;
     if (currentNodeId != null) {
       node = Model.getNode(currentNodeId);
-      if (node) {
-        title = node.text;
-      }
       var stored = Model.getNote(currentNodeId);
       md = (stored !== undefined && stored !== null) ? String(stored) : '';
     }
     if (titleEl) {
-      titleEl.textContent = title;
+      titleEl.textContent = 'Текст узла';
     }
     if (iconEl) {
       iconEl.src = (node && node.type === 'link')

@@ -119,9 +119,8 @@ var TestPanel = (function () {
     return node ? node.text : '';
   }
 
-  function headerTitle(nodeId) {
-    var node = nodeId != null ? Model.getNode(nodeId) : null;
-    return node ? node.text : 'ТЕСТ';
+  function headerTitle() {
+    return 'Тест';
   }
 
   function esc(s) {
