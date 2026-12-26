@@ -1,0 +1,27 @@
+{
+  "version": 11,
+  "rootId": "nmy48bhqz1",
+  "nodes": {
+    "nmy48bhqz1": {
+      "type": "main",
+      "text": "Проверка комментариев",
+      "parentId": null,
+      "data": {}
+    },
+    "nmy48bke42": {
+      "type": "main",
+      "text": "Новый узел",
+      "parentId": "nmy48bhqz1",
+      "data": {
+        "direction": "right",
+        "comment": "Комментарий"
+      }
+    },
+    "nmy48f1883": {
+      "type": "main",
+      "text": "Новый узел",
+      "parentId": "nmy48bke42",
+      "data": {}
+    }
+  }
+}
