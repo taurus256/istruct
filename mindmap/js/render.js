@@ -1318,8 +1318,8 @@ var Render = (function () {
 
   // Редактирование комментария-атрибута через contenteditable (аналогично
   // startEditing для основного текста). Отличия: комментарий МНОГОСТРОЧНЫЙ —
-  // Enter вставляет перенос строки (не завершает редактирование), а завершение —
-  // по blur или Escape; пустой комментарий после редактирования удаляется.
+  // Shift+Enter вставляет перенос строки, Enter завершает редактирование
+  // (как у названия узла), Escape отменяет правку; пустой комментарий после редактирования удаляется.
   function startEditingComment(commentEl, nodeId) {
     commentEl.contentEditable = 'true';
     commentEl.classList.add('node__comment--editing');
@@ -1353,10 +1353,8 @@ var Render = (function () {
     }
 
     function onKeyDown(e) {
-      // Enter без Shift — перенос строки внутри комментария (многострочный
-      // текст). Завершаем редактирование только по Escape (или blur кликом
-      // вне элемента). stopPropagation — чтобы клавиши не всплывали в
-      // глобальный хоткей app.js (аналогично багу с основным текстом).
+      // stopPropagation — чтобы клавиши не всплывали в глобальный
+      // хоткей app.js (аналогично основному тексту).
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -1364,9 +1362,11 @@ var Render = (function () {
         commentEl.textContent = (node && node.data.comment !== undefined) ? node.data.comment : '';
         commentEl.blur();
       } else if (e.key === 'Enter') {
-        // Не завершаем — пусть браузер вставит перенос строки; останавливаем
-        // всплытие, чтобы глобальный хоткей Enter не добавил узел.
         e.stopPropagation();
+        if (!e.shiftKey) {
+          e.preventDefault();
+          commentEl.blur();
+        }
       }
     }
 

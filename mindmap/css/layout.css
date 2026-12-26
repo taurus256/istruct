@@ -1140,7 +1140,7 @@ h1 {
 }
 
 .node__body--collapsed-down + .node__comment {
-  margin-top: 15px;
+  --comment-offset: 18px;
 }
 
 .node__body--collapsed-right .node__panel--add-right { left: calc(100% + 16px); }
@@ -1166,8 +1166,13 @@ h1 {
 /* ---------- Комментарий-атрибут ---------- */
 
 .node__comment {
-  /* Мелкий серый текст под узлом, выровненный по левому краю бокса. */
-  margin-top: 3px;
+  /* Мелкий серый текст под узлом, выровненный по левому краю бокса.
+     Высота 0 + видимое переполнение: комментарий не влияет на высоту .node, поэтому
+     боксы узлов стоят на одном уровне с комментарием и без. Ширина прежняя —
+     соседи по горизонтали не наезжают на текст. Смещение — через top, чтобы не давать высоту. */
+  height: 0;
+  position: relative;
+  top: var(--comment-offset, 3px);
   font-size: 12px;
   line-height: 1.3;
   color: var(--comment-color, #8a94a0);
@@ -1177,7 +1182,30 @@ h1 {
   cursor: text;
 }
 
+/* В ветвях «down» боксы выровнены по верхнему краю, а дети идут ниже — комментарий
+   остаётся в потоке, чтобы не накладываться на детей. */
+.mm-node-wrap.mm-dir-down > .node > .node__comment:not(.node__comment--editing) {
+  height: auto;
+  top: 0;
+  margin-top: var(--comment-offset, 3px);
+}
+
+/* Зазор для комментария, выходящего под бокс: по обе стороны, чтобы ветвь
+   оставалась симметричной и узлы не смещались по вертикали. */
+.mm-zone > .mm-node-wrap:has(> .node > .node__comment),
+.mm-children.mm-dir-right > .mm-node-wrap:has(> .node > .node__comment),
+.mm-children.mm-dir-left > .mm-node-wrap:has(> .node > .node__comment) {
+  margin: 11px 0;
+}
+
 .node__comment--editing {
+  /* Во время редактирования — поверх схемы, не сдвигая раскладку. */
+  position: absolute;
+  top: calc(100% + var(--comment-offset, 3px));
+  left: 0;
+  height: auto;
+  min-width: 40px;
+  z-index: 5;
   outline: 1px solid var(--node-border-color, #4a90d9);
   border-radius: var(--radius-ui);
   background: var(--editing-bg, rgba(255, 255, 255, 0.85));
