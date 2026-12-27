@@ -30,17 +30,18 @@
 </head>
 <body>
 <div id="toolbar" class="ribbon-toolbar"></div>
-<input id="input-import" type="file" accept="application/json,.json" hidden>
+<input id="input-import" type="file" accept="application/json,.json,.istruct,.istruct-course" hidden>
+<input id="input-note-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml" multiple hidden>
 <!-- Отдельный input для "Импортировать с компьютера" панели ФАЙЛ: семантика
      другая (создаёт НОВУЮ схему, а не перезаписывает активную — см.
      Storage.importAsNewScheme в filesPanel.js), поэтому не переиспользуем
      #input-import, у которого уже есть свой обработчик с другой семантикой. -->
-<input id="input-import-new-scheme" type="file" accept="application/json,.json" hidden>
+<input id="input-import-new-scheme" type="file" accept="application/json,.json,.istruct,.istruct-course" hidden>
 <!-- Отдельный input для пункта меню "Импорт ▸ JSON" карточки схемы (см.
      Popups.fileCard в popups.js): семантика третья — перезаписывает КОНКРЕТНУЮ
      (не обязательно активную) существующую схему, см.
      Storage.importIntoScheme в filesPanel.js. -->
-<input id="input-import-into-scheme" type="file" accept="application/json,.json" hidden>
+<input id="input-import-into-scheme" type="file" accept="application/json,.json,.istruct,.istruct-course" hidden>
 
 <!-- Панель выбора схемы (#files-panel): ОВЕРЛЕЙ слева поверх ribbon-group и
      канвы, открывается вкладкой "ФАЙЛ" (см. filesPanel.js). Намеренно НЕ
@@ -79,7 +80,7 @@
         <button type="button" class="notes-btn" data-cmd="ol" title="Нумерованный список"><img src="assets/icons/notes-list-ordered.svg" alt=""></button>
         <span class="notes-toolbar__divider"></span>
         <button type="button" class="notes-btn" data-cmd="link" title="Вставить ссылку"><img src="assets/icons/notes-link.svg" alt=""></button>
-        <button type="button" class="notes-btn" data-cmd="image" title="Вставить изображение (по ссылке)"><img src="assets/icons/notes-image.svg" alt=""></button>
+        <button type="button" class="notes-btn" data-cmd="image" title="Вставить изображение"><img src="assets/icons/notes-image.svg" alt=""></button>
         <button id="notes-mode-toggle" type="button" class="notes-btn notes-btn--mode" title="Переключить режим: Markdown ↔ визуальный"><img src="assets/icons/notes-code.svg" alt=""></button>
       </div>
 
@@ -116,6 +117,8 @@
 <script src="js/nodeTypes.js"></script>
 <script src="js/model.js"></script>
 <script src="js/undo.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/images.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/lockPack.js"></script>
 <script src="js/dragdrop.js"></script>

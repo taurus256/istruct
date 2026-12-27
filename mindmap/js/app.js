@@ -455,7 +455,10 @@ document.addEventListener('DOMContentLoaded', function () {
     scheme_export: function () {
       Storage.exportJSON();
     },
-    // «Экспортировать курс» — обфусцированный файл, который при загрузке
+    scheme_export_images: function () {
+      Storage.exportWithImages();
+    },
+    // «Сохранить с защитой» — обфусцированный файл, который при загрузке
     // открывается в режиме только для чтения (см. Storage.exportLocked).
     scheme_export_locked: function () {
       Storage.exportLocked();

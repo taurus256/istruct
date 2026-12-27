@@ -8,8 +8,8 @@
  *   2) из headless-проверки (CI/агент):  page.evaluate(() => runStorageSelfTest())
  *
  * Возвращает Promise<{ ok, checks: [{ name, ok, detail }] }>. Ничего не
- * рендерит и ни от чего, кроме window.indexedDB, не зависит — можно грузить
- * скрипт без разметки приложения.
+ * рендерит; кроме window.indexedDB нужны только Zip, Images и LockPack (форматы
+ * файлов с изображениями) — можно грузить скрипт без разметки приложения.
  */
 var StorageSelfTest = (function () {
   var TEST_DB = 'mindmap__selftest';
@@ -52,7 +52,7 @@ var StorageSelfTest = (function () {
   // объект кладётся в объектное хранилище напрямую (structured clone).
   function makePayload() {
     return {
-      version: 11,
+      version: 12,
       rootId: 'n1',
       nodes: {
         n1: {
@@ -87,6 +87,34 @@ var StorageSelfTest = (function () {
       },
       pan: { x: 120, y: -40 }
     };
+  }
+
+  // Архив и защищённый файл возвращают исходные данные, а порчу байта замечают.
+  function checkFileFormats(check) {
+    var data = new Uint8Array(1000).map(function (_, i) { return (i * 7) & 0xff; });
+    var archive = Zip.make([{ name: 'images/картинка.bin', data: data }]);
+    var packed = LockPack.pack(archive);
+    var damaged = packed.slice();
+    damaged[damaged.length - 1] ^= 1;
+
+    check('Ключ изображения — SHA-256',
+      Images.sha256(Zip.utf8('abc')) === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    check('Защищённый файл разворачивается', String(LockPack.unpack(packed)) === String(archive));
+    var detected = false;
+    try {
+      LockPack.unpack(damaged);
+    } catch (e) {
+      detected = true;
+    }
+    check('Порча защищённого файла обнаруживается', detected);
+
+    return Zip.read(archive).then(function (files) {
+      check('ZIP читается', String(files['images/картинка.bin']) === String(data));
+      archive[archive.indexOf(data[1], 60)] ^= 1;
+      return Zip.read(archive).then(function () { return false; }, function () { return true; });
+    }).then(function (rejected) {
+      check('Порча ZIP обнаруживается', rejected);
+    });
   }
 
   function run() {
@@ -144,6 +172,8 @@ var StorageSelfTest = (function () {
       return getScheme(db, 'missing-id').then(function (r) {
         check('Отсутствующая схема → null', r === null);
       });
+    }).then(function () {
+      return checkFileFormats(check);
     }).then(function () {
       // Очистка временной базы.
       var closeResult = new Promise(function (resolve) {

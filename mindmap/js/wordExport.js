@@ -26,133 +26,6 @@ var WordExport = (function () {
       .replace(/'/g, '&apos;');
   }
 
-  function encodeUtf8(str) {
-    if (typeof TextEncoder !== 'undefined') {
-      return new TextEncoder().encode(str);
-    }
-    var utf8 = unescape(encodeURIComponent(str));
-    var bytes = new Uint8Array(utf8.length);
-    for (var i = 0; i < utf8.length; i++) {
-      bytes[i] = utf8.charCodeAt(i);
-    }
-    return bytes;
-  }
-
-  function crc32(bytes) {
-    var table = crc32.table;
-    if (!table) {
-      table = new Uint32Array(256);
-      for (var n = 0; n < 256; n++) {
-        var c = n;
-        for (var k = 0; k < 8; k++) {
-          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-        }
-        table[n] = c >>> 0;
-      }
-      crc32.table = table;
-    }
-    var crc = 0xFFFFFFFF;
-    for (var i = 0; i < bytes.length; i++) {
-      crc = table[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
-    }
-    return (crc ^ 0xFFFFFFFF) >>> 0;
-  }
-
-  function dosDateTime(date) {
-    var d = date || new Date();
-    var time = ((d.getHours() & 0x1F) << 11) | ((d.getMinutes() & 0x3F) << 5) | ((d.getSeconds() >> 1) & 0x1F);
-    var day = (((d.getFullYear() - 1980) & 0x7F) << 9) | ((d.getMonth() + 1) << 5) | (d.getDate() & 0x1F);
-    return { time: time, date: day };
-  }
-
-  function makeZip(files) {
-    var chunks = [];
-    var central = [];
-    var offset = 0;
-    var dt = dosDateTime();
-
-    function addChunk(parts, size) {
-      chunks.push(parts);
-      return size;
-    }
-
-    files.forEach(function (file) {
-      var nameBytes = encodeUtf8(file.name);
-      var data = file.data instanceof Uint8Array ? file.data : encodeUtf8(file.data);
-      var crc = crc32(data);
-      var local = new Uint8Array(30 + nameBytes.length);
-      var lv = new DataView(local.buffer);
-      lv.setUint32(0, 0x04034b50, true);
-      lv.setUint16(4, 20, true);
-      lv.setUint16(6, 0x0800, true);
-      lv.setUint16(8, 0, true);
-      lv.setUint16(10, dt.time, true);
-      lv.setUint16(12, dt.date, true);
-      lv.setUint32(14, crc, true);
-      lv.setUint32(18, data.length, true);
-      lv.setUint32(22, data.length, true);
-      lv.setUint16(26, nameBytes.length, true);
-      lv.setUint16(28, 0, true);
-      local.set(nameBytes, 30);
-
-      addChunk([local, data], local.length + data.length);
-
-      var cd = new Uint8Array(46 + nameBytes.length);
-      var cv = new DataView(cd.buffer);
-      cv.setUint32(0, 0x02014b50, true);
-      cv.setUint16(4, 20, true);
-      cv.setUint16(6, 20, true);
-      cv.setUint16(8, 0x0800, true);
-      cv.setUint16(10, 0, true);
-      cv.setUint16(12, dt.time, true);
-      cv.setUint16(14, dt.date, true);
-      cv.setUint32(16, crc, true);
-      cv.setUint32(20, data.length, true);
-      cv.setUint32(24, data.length, true);
-      cv.setUint16(28, nameBytes.length, true);
-      cv.setUint16(30, 0, true);
-      cv.setUint16(32, 0, true);
-      cv.setUint16(34, 0, true);
-      cv.setUint16(36, 0, true);
-      cv.setUint32(38, 0, true);
-      cv.setUint32(42, offset, true);
-      cd.set(nameBytes, 46);
-      central.push(cd);
-
-      offset += local.length + data.length;
-    });
-
-    var centralSize = 0;
-    central.forEach(function (cd) { centralSize += cd.length; });
-
-    var eocd = new Uint8Array(22);
-    var ev = new DataView(eocd.buffer);
-    ev.setUint32(0, 0x06054b50, true);
-    ev.setUint16(4, 0, true);
-    ev.setUint16(6, 0, true);
-    ev.setUint16(8, files.length, true);
-    ev.setUint16(10, files.length, true);
-    ev.setUint32(12, centralSize, true);
-    ev.setUint32(16, offset, true);
-    ev.setUint16(20, 0, true);
-
-    var total = offset + centralSize + eocd.length;
-    var result = new Uint8Array(total);
-    var pos = 0;
-    chunks.forEach(function (parts) {
-      parts.forEach(function (part) {
-        result.set(part, pos);
-        pos += part.length;
-      });
-    });
-    central.forEach(function (cd) {
-      result.set(cd, pos);
-      pos += cd.length;
-    });
-    result.set(eocd, pos);
-    return result;
-  }
-
   function clampHeading(level) {
     return Math.max(1, Math.min(9, level));
   }
@@ -427,64 +300,6 @@ var WordExport = (function () {
     return Object.keys(urls);
   }
 
-  function decodeBase64(base64) {
-    var cleaned = base64.replace(/\s+/g, '');
-    var binary = atob(cleaned);
-    var bytes = new Uint8Array(binary.length);
-    for (var i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return bytes;
-  }
-
-  function parseDataUri(uri) {
-    var match = /^data:([^;,]*)(;[^,]*)?,(.*)$/i.exec(uri);
-    if (!match) {
-      return null;
-    }
-    var mime = match[1] || 'text/plain';
-    var params = match[2] || '';
-    var payload = match[3];
-    var bytes;
-    if (/;base64/i.test(params)) {
-      try {
-        bytes = decodeBase64(payload);
-      } catch (e) {
-        return null;
-      }
-    } else {
-      try {
-        bytes = encodeUtf8(decodeURIComponent(payload));
-      } catch (e) {
-        return null;
-      }
-    }
-    return { bytes: bytes, mime: mime };
-  }
-
-  function sniffImage(bytes) {
-    if (!bytes || bytes.length < 4) {
-      return null;
-    }
-    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
-      return 'image/png';
-    }
-    if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) {
-      return 'image/jpeg';
-    }
-    if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) {
-      return 'image/gif';
-    }
-    if (bytes[0] === 0x42 && bytes[1] === 0x4D) {
-      return 'image/bmp';
-    }
-    if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
-        bytes.length >= 12 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
-      return 'image/webp';
-    }
-    return null;
-  }
-
   var EXT_BY_MIME = {
     'image/png': 'png',
     'image/jpeg': 'jpeg',
@@ -495,7 +310,7 @@ var WordExport = (function () {
 
   function loadImageFromBytes(bytes, mime) {
     return new Promise(function (resolve) {
-      var detectedMime = sniffImage(bytes) || mime || 'image/png';
+      var detectedMime = Images.sniff(bytes) || mime || 'image/png';
       var ext = EXT_BY_MIME[detectedMime];
       var blob = new Blob([bytes], { type: detectedMime });
       var objectUrl = URL.createObjectURL(blob);
@@ -525,7 +340,7 @@ var WordExport = (function () {
           var context = canvas.getContext('2d');
           context.drawImage(img, 0, 0, width, height);
           var dataUrl = canvas.toDataURL('image/png');
-          var parsed = parseDataUri(dataUrl);
+          var parsed = Images.parseDataUri(dataUrl);
           cleanup();
           if (!parsed) {
             resolve(null);
@@ -550,8 +365,15 @@ var WordExport = (function () {
     if (!trimmed) {
       return Promise.resolve(null);
     }
+    if (Images.isRef(trimmed)) {
+      var id = Images.idFromRef(trimmed);
+      return Storage.getImages(id ? [id] : []).then(function (records) {
+        var record = records[id];
+        return record ? loadImageFromBytes(record.bytes, record.mime) : null;
+      });
+    }
     if (/^data:/i.test(trimmed)) {
-      var parsed = parseDataUri(trimmed);
+      var parsed = Images.parseDataUri(trimmed);
       if (!parsed) {
         return Promise.resolve(null);
       }
@@ -842,7 +664,7 @@ var WordExport = (function () {
             files.push({ name: 'word/' + item.name, data: item.data });
           });
 
-          var zipBytes = makeZip(files);
+          var zipBytes = Zip.make(files);
           var blob = new Blob([zipBytes], {
             type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
           });

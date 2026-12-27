@@ -72,9 +72,14 @@ var Notes = (function () {
         if (!btn) {
           return;
         }
+        if (btn.getAttribute('data-cmd') === 'image') {
+          openImageMenu(btn);
+          return;
+        }
         applyFormat(btn.getAttribute('data-cmd'));
       });
     }
+    initImages();
 
     if (modeToggleEl) {
       modeToggleEl.addEventListener('click', toggleMode);
@@ -86,6 +91,7 @@ var Notes = (function () {
     }
     if (visualEl) {
       visualEl.addEventListener('input', scheduleSave);
+      visualEl.addEventListener('input', normalizeImages);
       visualEl.addEventListener('input', clearHighlight);
       // Плейсхолдер через CSS :empty; убеждаемся, что пустой редактор реально
       // пуст (без <br>), чтобы :empty срабатывал.
@@ -292,12 +298,6 @@ var Notes = (function () {
           document.execCommand('createLink', false, url);
         }
         break;
-      case 'image':
-        var src = window.prompt('URL изображения:', 'https://');
-        if (src) {
-          document.execCommand('insertImage', false, src);
-        }
-        break;
       default:
         break;
     }
@@ -370,13 +370,6 @@ var Notes = (function () {
         newStart = start;
         newEnd = start + replacement.length;
         break;
-      case 'image':
-        var src = window.prompt('URL изображения:', 'https://');
-        if (!src) { return; }
-        replacement = '![' + (sel || 'изображение') + '](' + src + ')';
-        newStart = start;
-        newEnd = start + replacement.length;
-        break;
       default:
         return;
     }
@@ -391,6 +384,186 @@ var Notes = (function () {
     return lines.map(function (line, i) {
       return makePrefix(i) + line;
     }).join('\n');
+  }
+
+  /* ============================ Изображения ============================ */
+
+  var DEFAULT_ALT = 'изображение';
+  var imageInputEl = null;
+  var imagePlace = null;             // место вставки, запомненное при открытии меню
+  var convertedImages = new WeakSet(); // <img> с base64, уже отправленные в хранилище
+
+  function initImages() {
+    imageInputEl = document.getElementById('input-note-image');
+    imageInputEl.addEventListener('change', function () {
+      insertFiles(imagePlace, Array.prototype.slice.call(imageInputEl.files));
+      imageInputEl.value = ''; // чтобы тот же файл можно было выбрать снова
+    });
+    ActionManager.registerAll({
+      note_image_file: function () { imageInputEl.click(); },
+      note_image_url: insertImageByUrl
+    });
+    [sourceEl, visualEl].forEach(function (editor) {
+      editor.addEventListener('paste', onPaste);
+      editor.addEventListener('dragover', function (e) {
+        if (hasFiles(e.dataTransfer)) {
+          e.preventDefault();
+        }
+      });
+      editor.addEventListener('drop', onDrop);
+    });
+  }
+
+  function openImageMenu(btn) {
+    if (currentNodeId == null) {
+      return;
+    }
+    imagePlace = currentPlace();
+    PopupMenu.open('noteImage', btn);
+  }
+
+  // Место вставки запоминается заранее: меню и выбор файла забирают фокус,
+  // а запись файла в хранилище асинхронна.
+  function currentPlace() {
+    var selection = window.getSelection();
+    var inVisual = selection.rangeCount && visualEl.contains(selection.getRangeAt(0).commonAncestorContainer);
+    return {
+      nodeId: currentNodeId,
+      mode: mode,
+      range: inVisual ? selection.getRangeAt(0).cloneRange() : null
+    };
+  }
+
+  function insertImageByUrl() {
+    var place = imagePlace;
+    var url = (window.prompt('Адрес изображения:', 'https://') || '').trim();
+    if (!url || url === 'https://') {
+      return;
+    }
+    if (/^data:/i.test(url)) {
+      Images.addDataUri(url).then(function (ref) {
+        insertImages(place, [{ alt: DEFAULT_ALT, url: ref }]);
+      }).catch(reportImageError);
+      return;
+    }
+    insertImages(place, [{ alt: DEFAULT_ALT, url: Images.escapeUrl(url) }]);
+  }
+
+  // Подпись — имя файла: по ней картинку распознаёт нейросеть. Скриншоту
+  // из буфера браузер даёт общее имя image.png.
+  function altFor(file) {
+    var name = file.name.replace(/\.[^.]+$/, '').replace(/[\[\]\s]+/g, ' ').trim();
+    return (name && name !== 'image') ? name : DEFAULT_ALT;
+  }
+
+  function insertFiles(place, files) {
+    if (!files.length) {
+      return Promise.resolve();
+    }
+    return Promise.all(files.map(function (file) {
+      return Images.addFile(file).then(function (ref) {
+        return { alt: altFor(file), url: ref };
+      }).catch(function (e) {
+        throw new Error('«' + file.name + '»: ' + e.message);
+      });
+    })).then(function (images) {
+      insertImages(place, images);
+    }).catch(reportImageError);
+  }
+
+  function reportImageError(e) {
+    console.error('Не удалось вставить изображение', e);
+    alert('Не удалось вставить изображение. ' + e.message);
+  }
+
+  function insertImages(place, images) {
+    if (place.nodeId !== currentNodeId || place.mode !== mode) {
+      alert('Изображение не вставлено: узел или режим редактора изменился.');
+      return;
+    }
+    if (mode === 'source') {
+      sourceEl.setRangeText(images.map(function (image) {
+        return '![' + image.alt + '](' + image.url + ')';
+      }).join('\n'), sourceEl.selectionStart, sourceEl.selectionEnd, 'end');
+      sourceEl.focus();
+      scheduleSave();
+      return;
+    }
+    visualEl.focus();
+    var range = place.range;
+    if (!range || !visualEl.contains(range.commonAncestorContainer)) {
+      range = document.createRange();
+      range.selectNodeContents(visualEl);
+      range.collapse(false);
+    }
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    // execCommand сохраняет браузерный undo и сам вызывает input → scheduleSave.
+    document.execCommand('insertHTML', false, images.map(function (image) {
+      return Images.html(escapeHtml(image.alt), escapeHtml(image.url));
+    }).join(' '));
+  }
+
+  function onPaste(e) {
+    var files = Array.prototype.filter.call(e.clipboardData.files, function (file) {
+      return file.type.indexOf('image/') === 0;
+    });
+    // Word и Excel кладут в буфер и текст, и его снимок — тогда нужен текст.
+    if (!files.length || currentNodeId == null || e.clipboardData.getData('text/plain').trim()) {
+      return;
+    }
+    e.preventDefault();
+    insertFiles(currentPlace(), files);
+  }
+
+  function hasFiles(dataTransfer) {
+    return Array.prototype.indexOf.call(dataTransfer.types, 'Files') !== -1;
+  }
+
+  function onDrop(e) {
+    // Перетаскивание картинки внутри заметки тоже несёт файл, но это перенос HTML.
+    if (!hasFiles(e.dataTransfer) || e.dataTransfer.getData('text/html')) {
+      return;
+    }
+    e.preventDefault();
+    if (currentNodeId == null) {
+      return;
+    }
+    var place = currentPlace();
+    if (mode === 'visual' && document.caretRangeFromPoint) {
+      place.range = document.caretRangeFromPoint(e.clientX, e.clientY);
+    }
+    insertFiles(place, Array.prototype.slice.call(e.dataTransfer.files));
+  }
+
+  // Картинки из вставленного HTML: base64 переносится в хранилище, а blob-адрес,
+  // скопированный из другой вкладки iStruct, заменяется своим.
+  function normalizeImages() {
+    visualEl.querySelectorAll('img').forEach(function (img) {
+      var src = img.getAttribute('src');
+      var ref = img.getAttribute('data-image-ref');
+      if (ref) {
+        if (src && src !== Images.urlOf(ref)) {
+          img.removeAttribute('src');
+          Images.refresh();
+        }
+        return;
+      }
+      if (!src || !/^data:image\//i.test(src) || convertedImages.has(img)) {
+        return;
+      }
+      convertedImages.add(img);
+      Images.addDataUri(src).then(function (newRef) {
+        img.setAttribute('data-image-ref', newRef);
+        img.src = Images.urlOf(newRef);
+        if (visualEl.contains(img)) {
+          scheduleSave();
+        }
+      }).catch(function (e) {
+        console.error('Изображение осталось встроенным в текст', e);
+      });
+    });
   }
 
   /* ===================== Конвертеры Markdown <-> HTML =================== */
@@ -427,7 +600,7 @@ var Notes = (function () {
     // Изображения ![alt](url) — раньше ссылок, т.к. синтаксис пересекается.
     // Сразу прячем HTML за плейсхолдер — URL внутри src никогда не попадёт под bold/italic.
     s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function (m, alt, url) {
-      return protect('<img src="' + url + '" alt="' + alt + '">');
+      return protect(Images.html(alt, url));
     });
     // Ссылки [text](url) — аналогично защищаем плейсхолдером.
     s = s.replace(/\[([^\]]*)\]\(([^)]+)\)/g, function (m, txt, url) {
@@ -573,7 +746,7 @@ var Notes = (function () {
         case 'a':
           return '[' + inline(node) + '](' + (node.getAttribute('href') || '') + ')';
         case 'img':
-          return '![' + (node.getAttribute('alt') || '') + '](' + (node.getAttribute('src') || '') + ')';
+          return '![' + (node.getAttribute('alt') || '') + '](' + Images.refOf(node) + ')';
         case 'br':
           return '\n';
         default:

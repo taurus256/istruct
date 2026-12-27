@@ -502,6 +502,7 @@ h1 {
 
 /* Нейтральные иконки панели заметок (форматирование, закрыть) — та же логика. */
 .notes-btn img,
+.popup-menu__icon img[src*="/notes-"],
 .notes-panel__close img {
   filter: invert(var(--ribbon-icon-invert, 0)) brightness(calc(1 + var(--ribbon-icon-invert, 0) * 1.5));
 }
@@ -2306,8 +2307,20 @@ body.mm-resizing .panel-resize-handle {
   user-select: text;
 }
 
-.notes-visual img {
+.notes-visual img,
+.test-desc img,
+.test-question-card img,
+.test-choice__text img {
   max-width: 100%;
+}
+
+/* Локальной картинки нет в хранилище (images.js) — вместо неё видна подпись. */
+img.image-missing {
+  display: inline-block;
+  padding: 8px 12px;
+  border: 1px dashed var(--text-faint, #9aa0a6);
+  border-radius: var(--radius-ui);
+  color: var(--text-muted, #6b7280);
 }
 
 /* Ссылки внутри contenteditable по умолчанию получают курсор текста (браузер

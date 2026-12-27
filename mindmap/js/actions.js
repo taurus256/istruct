@@ -33,6 +33,8 @@ var Actions = [
   // ---- Действия ribbon-тулбара (перенесены из прежних литералов ribbonConfig.js) ----
   { id: 'scheme_import', name: 'Загрузить из файла', icon: 'assets/icons/arrow-down.svg', smallicon: 'assets/icons/small/import-json.svg', lockedAvailable: true },
   { id: 'scheme_export', name: 'Сохранить в файл', icon: 'assets/icons/arrow-up.svg', smallicon: 'assets/icons/small/export-json.svg' },
+  // Без lockedAvailable, как и scheme_export: архив открыл бы содержимое защищённой схемы.
+  { id: 'scheme_export_images', name: 'Сохранить с изображениями', icon: 'assets/icons/export-images.svg', smallicon: 'assets/icons/small/export-images.svg' },
   { id: 'scheme_export_locked', name: 'Сохранить с защитой', icon: 'assets/icons/export_locked.svg', smallicon: 'assets/icons/small/export_locked.svg', lockedAvailable: true },
   { id: 'scheme_export_word', name: 'Документ Word', icon: 'assets/icons/export-word.svg', target: 'nodeOrRoot', lockedAvailable: true },
   { id: 'scheme_clear', name: 'Очистить', icon: 'assets/icons/eracer.svg' },
@@ -112,6 +114,11 @@ var Actions = [
   // существующую (см. Storage.importAsNewScheme в filesPanel.js).
   { id: 'file_create_new', name: 'Создать новую схему', icon: 'assets/icons/small/plus.svg', lockedAvailable: true },
   { id: 'file_import_new', name: 'Загрузить из файла', icon: 'assets/icons/small/import-json.svg', lockedAvailable: true },
+
+  // ---- Меню кнопки «Вставить изображение» в редакторе текста узла (Popups.noteImage,
+  // notes.js). Заметки редактируются и в режиме «только для чтения».
+  { id: 'note_image_file', name: 'С компьютера', icon: 'assets/icons/notes-image.svg', lockedAvailable: true },
+  { id: 'note_image_url', name: 'По ссылке', icon: 'assets/icons/notes-link.svg', lockedAvailable: true },
 
   // ---- Действия нижней панели кнопок прохождения теста (см.
   // ButtonPanels.testIntro/testQuestion/testResult, test.js). Стиль кнопок —

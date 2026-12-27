@@ -1,7 +1,7 @@
 /*
  * storage.js — сохранение/загрузка модели в IndexedDB,
- * экспорт и импорт в формате JSON.
- * Формат файла: { "version": 11, "rootId": "n1", "nodes": { ... }, "pan"?: {"x":0,"y":0} }
+ * экспорт и импорт: JSON, архив с изображениями (.istruct), защищённый файл.
+ * Формат файла: { "version": 12, "rootId": "n1", "nodes": { ... }, "pan"?: {"x":0,"y":0} }
  *
  * ИДЕНТИФИКАТОР УЗЛА (важно): узел хранится как значение по КЛЮЧУ в объекте
  * "nodes" — именно ключ и есть идентификатор узла. Внутреннего поля "id" у
@@ -70,6 +70,10 @@
  * (setColor/getColor/clearColor) и render.js (Render.setNodeColor).
  * Корневой узел не окрашивается. DATA_FORMAT.md §2.7.
  *
+ * version 12: в Markdown-полях изображение может задаваться ссылкой
+ * ![подпись](image:<sha-256>) на картинку из store 'images' (см. images.js).
+ * Сами картинки в JSON не входят — их переносят .istruct и защищённый файл.
+ *
  * version 11: data.collapsed скрывает потомков узла (true), у корня —
  * только ветви из массива направлений.
  *
@@ -112,7 +116,7 @@
  * сегодня, и раньше имеет один и тот же вид. Изменилось только то, ГДЕ и
  * СКОЛЬКО таких payload'ов хранится:
  *
- *   база IndexedDB 'mindmap' (версия схемы хранилища 1):
+ *   база IndexedDB 'mindmap' (версия схемы хранилища 2):
  *     store 'meta'   — запись { key: 'index', version, activeId, schemes: [
  *                        { id, modifiedAt, savedAt }, ... ] } — ИНДЕКС схем.
  *                      Имя схемы НЕ хранится в индексе — это всегда text
@@ -122,6 +126,10 @@
  *     store 'schemes'— записи { id, payload } — payload ОДНОЙ схемы,
  *                      формат как раньше у 'mindmap.model.v1'
  *                      ({version, rootId, nodes}).
+ *     store 'images' — записи { id, mime, bytes } — локальные изображения,
+ *                      общие для всех схем; id — SHA-256 содержимого.
+ *                      Неиспользуемые удаляет collectUnusedImages; время, с
+ *                      которого картинка не нужна, — в 'meta'/'unusedImages'.
  *
  * modifiedAt обновляется при каждом автосохранении (saveImmediate) —
  * отражает момент последнего изменения. savedAt обновляется ТОЛЬКО при
@@ -170,10 +178,16 @@ var Storage = (function () {
   var INDEX_KEY = 'mindmap.schemes.v1';
   var SCHEME_KEY_PREFIX = 'mindmap.scheme.';
   var DB_NAME = 'mindmap';
-  var DB_VERSION = 1;
+  var DB_VERSION = 2;
   var META_STORE = 'meta';
   var SCHEMES_STORE = 'schemes';
+  var IMAGES_STORE = 'images';
   var INDEX_RECORD_KEY = 'index';
+  var UNUSED_IMAGES_KEY = 'unusedImages';
+  // Отсрочка нужна Undo: ссылка на картинку может вернуться в текст.
+  var UNUSED_IMAGE_TTL_MS = 24 * 60 * 60 * 1000;
+  var ARCHIVE_SCHEME_FILE = 'scheme.json';
+  var ARCHIVE_IMAGES_DIR = 'images/';
   var DEBOUNCE_MS = 400;
   var debounceTimer = null;
   var idCounter = 0;
@@ -225,16 +239,25 @@ var Storage = (function () {
         if (!db.objectStoreNames.contains(SCHEMES_STORE)) {
           db.createObjectStore(SCHEMES_STORE, { keyPath: 'id' });
         }
+        if (!db.objectStoreNames.contains(IMAGES_STORE)) {
+          db.createObjectStore(IMAGES_STORE, { keyPath: 'id' });
+        }
       };
       request.onsuccess = function () {
-        resolve(request.result);
+        var db = request.result;
+        // Не блокируем обновление базы, начатое новой версией в другой вкладке.
+        db.onversionchange = function () {
+          db.close();
+          alert('iStruct обновлён в другой вкладке. Перезагрузите эту страницу.');
+        };
+        resolve(db);
       };
       request.onerror = function () {
         reject(request.error || new Error('Не удалось открыть базу mindmap'));
       };
       request.onblocked = function () {
         // Другая вкладка держит старую версию базы — не виснем молча.
-        console.warn('Открытие базы mindmap заблокировано другой вкладкой');
+        alert('Хранилище iStruct обновляется. Закройте остальные вкладки с iStruct — после этого схема загрузится.');
       };
     });
     return dbPromise;
@@ -380,6 +403,110 @@ var Storage = (function () {
     }
   }
 
+  /* ============================ Изображения =============================== */
+
+  /**
+   * Записывает изображения [{ id, mime, bytes }]. Отсрочка удаления для них
+   * начинается заново: ссылка попадёт в схему позже, при её сохранении.
+   */
+  function putImages(records) {
+    if (!records.length) {
+      return Promise.resolve();
+    }
+    return openDb().then(function (db) {
+      return runTx(db, [IMAGES_STORE, META_STORE], 'readwrite', function (tx) {
+        records.forEach(function (record) {
+          tx.objectStore(IMAGES_STORE).put(record);
+        });
+        var meta = tx.objectStore(META_STORE);
+        var request = meta.get(UNUSED_IMAGES_KEY);
+        request.onsuccess = function () {
+          var since = (request.result && request.result.since) || {};
+          records.forEach(function (record) {
+            since[record.id] = Date.now();
+          });
+          meta.put({ key: UNUSED_IMAGES_KEY, since: since });
+        };
+      });
+    }).then(function () {
+      Images.refresh(); // на экране могли быть заглушки этих картинок
+    });
+  }
+
+  /** Promise<{ id: { id, mime, bytes } }>; отсутствующих ключей в ответе нет. */
+  function getImages(ids) {
+    if (!ids.length) {
+      return Promise.resolve({});
+    }
+    return openDb().then(function (db) {
+      return runTx(db, [IMAGES_STORE], 'readonly', function (tx) {
+        var found = {};
+        ids.forEach(function (id) {
+          var request = tx.objectStore(IMAGES_STORE).get(id);
+          request.onsuccess = function () {
+            if (request.result) {
+              found[id] = request.result;
+            }
+          };
+        });
+        return found;
+      });
+    });
+  }
+
+  // Обновляет список картинок, на которые не ссылается ни одна схема, а с
+  // removeExpired удаляет те, что не нужны дольше UNUSED_IMAGE_TTL_MS. Удаление —
+  // только при запуске: в работающей вкладке на картинку может ссылаться Undo.
+  // Всё в одной транзакции — параллельное сохранение не вклинится.
+  function collectUnusedImages(removeExpired) {
+    return openDb().then(function (db) {
+      return runTx(db, [SCHEMES_STORE, META_STORE, IMAGES_STORE], 'readwrite', function (tx) {
+        var images = tx.objectStore(IMAGES_STORE);
+        var meta = tx.objectStore(META_STORE);
+        images.getAllKeys().onsuccess = function (keysEvent) {
+          var ids = keysEvent.target.result;
+          if (!ids.length) {
+            return;
+          }
+          tx.objectStore(SCHEMES_STORE).getAll().onsuccess = function (schemesEvent) {
+            var used = new Set(Images.collectIds(schemesEvent.target.result));
+            meta.get(UNUSED_IMAGES_KEY).onsuccess = function (metaEvent) {
+              var since = (metaEvent.target.result && metaEvent.target.result.since) || {};
+              var now = Date.now();
+              var next = {};
+              ids.forEach(function (id) {
+                if (used.has(id)) {
+                  return;
+                }
+                var unusedSince = since[id] || now;
+                if (removeExpired && now - unusedSince > UNUSED_IMAGE_TTL_MS) {
+                  images.delete(id);
+                } else {
+                  next[id] = unusedSince;
+                }
+              });
+              meta.put({ key: UNUSED_IMAGES_KEY, since: next });
+            };
+          };
+        };
+      });
+    }).catch(function (e) {
+      console.error('Не удалось очистить неиспользуемые изображения', e);
+    });
+  }
+
+  // Выносит base64-картинки прежних версий из payload'а схемы в хранилище.
+  // Неудача не мешает открыть схему: картинки останутся встроенными.
+  function upgradeImages(db, id, payload) {
+    return Images.internalize(payload).then(function (changed) {
+      return changed ? writeSchemeRecord(db, id, payload) : undefined;
+    }).catch(function (e) {
+      console.error('Не удалось перенести встроенные изображения', e);
+    }).then(function () {
+      return payload;
+    });
+  }
+
   /* ============================ Утилиты =================================== */
 
   // Простой генератор уникальных id схем (независимый от Model.generateId,
@@ -452,7 +579,7 @@ var Storage = (function () {
   // ни одно из них не затирало ранее сохранённый pan при перезаписи payload'а.
   function buildPayload() {
     var state = Model.getState();
-    var payload = { version: 11, rootId: state.rootId, nodes: serializeNodes(state.nodes) };
+    var payload = { version: 12, rootId: state.rootId, nodes: serializeNodes(state.nodes) };
     if (currentPan) {
       payload.pan = { x: currentPan.x, y: currentPan.y };
     }
@@ -707,6 +834,8 @@ var Storage = (function () {
       }).then(function (idx) {
         if (idx && idx.activeId) {
           return readSchemeRecord(db, idx.activeId).then(function (payload) {
+            return payload && upgradeImages(db, idx.activeId, payload);
+          }).then(function (payload) {
             if (payload) {
               Model.setState({ rootId: payload.rootId, nodes: payload.nodes });
               currentPan = extractPan(payload);
@@ -726,6 +855,8 @@ var Storage = (function () {
         currentLocked = false;
         return createScheme();
       });
+    }).then(function () {
+      collectUnusedImages(true); // в фоне, запуск не ждёт
     }).catch(function (e) {
       console.error('Не удалось инициализировать хранилище IndexedDB', e);
       // Без базы приложение всё равно должно открыться — работаем на пустой
@@ -763,16 +894,13 @@ var Storage = (function () {
     return safe + '.json';
   }
 
-  // Имя файла «Экспортировать курс»: то же имя схемы, но с суффиксом
-  // «-course» — чтобы файл курса не перезатирал обычный экспорт той же схемы.
-  function exportLockedFileName(payload) {
-    var name = exportFileName(payload);
-    return name.replace(/\.json$/i, '') + '-course.json';
+  function exportFileNameWithExtension(payload, extension) {
+    return exportFileName(payload).replace(/\.json$/i, '') + extension;
   }
 
-  // Скачивание текста как файла — общий код exportJSON/exportLocked.
-  function downloadText(text, fileName) {
-    var blob = new Blob([text], { type: 'application/json' });
+  // Скачивание данных как файла — общий код всех вариантов экспорта.
+  function download(data, type, fileName) {
+    var blob = new Blob([data], { type: type });
     var url = URL.createObjectURL(blob);
 
     var a = document.createElement('a');
@@ -784,7 +912,7 @@ var Storage = (function () {
     URL.revokeObjectURL(url);
   }
 
-  // Отметка «схема сохранена в файл» (savedAt) — общая для exportJSON/exportLocked.
+  // Отметка «схема сохранена в файл» (savedAt) — общая для всех вариантов экспорта.
   function markExported(payload) {
     var idx = indexCache;
     if (!idx || !idx.activeId) {
@@ -812,55 +940,138 @@ var Storage = (function () {
   // помечаем savedAt активной схемы.
   function exportJSON() {
     var payload = buildPayload();
-    downloadText(JSON.stringify(payload, null, 2), exportFileName(payload));
+    download(JSON.stringify(payload, null, 2), 'application/json', exportFileName(payload));
     markExported(payload);
   }
 
+  // Архив схемы: scheme.json + images/<sha-256>.<ext>.
+  // Promise<{ bytes, missing }>; missing — сколько картинок не нашлось локально.
+  function buildArchive(payload) {
+    var json = JSON.stringify(payload, null, 2); // до ожидания: модель может измениться
+    var ids = Images.collectIds(payload);
+    return getImages(ids).then(function (records) {
+      var found = Object.keys(records);
+      var files = [{ name: ARCHIVE_SCHEME_FILE, data: json }].concat(found.map(function (id) {
+        return { name: ARCHIVE_IMAGES_DIR + Images.fileName(records[id]), data: records[id].bytes };
+      }));
+      return { bytes: Zip.make(files), missing: ids.length - found.length };
+    });
+  }
+
+  function exportArchive(payload, extension, encode) {
+    return buildArchive(payload).then(function (archive) {
+      // Не application/zip: часть браузеров дописала бы к имени .zip.
+      download(encode(archive.bytes), 'application/octet-stream', exportFileNameWithExtension(payload, extension));
+      markExported(payload);
+      if (archive.missing) {
+        alert('Файл сохранён, но изображений нет на этом компьютере: ' + archive.missing + '. В файл они не попали.');
+      }
+    }).catch(function (e) {
+      console.error('Не удалось сохранить схему в файл', e);
+      alert('Не удалось сохранить схему в файл: ' + e.message);
+    });
+  }
+
+  /** «Сохранить с изображениями»: архив .istruct со схемой и локальными картинками. */
+  function exportWithImages() {
+    return exportArchive(buildPayload(), '.istruct', function (bytes) { return bytes; });
+  }
+
   /**
-   * «Экспортировать курс»: в файл пишется обфусцированный конверт (lockPack.js)
-   * с "locked": true. Активная схема при этом остаётся редактируемой — режим только
+   * «Сохранить с защитой»: тот же архив с "locked": true, обфусцированный
+   * целиком (lockPack.js). Активная схема остаётся редактируемой — режим только
    * для чтения включается при загрузке этого файла.
    */
   function exportLocked() {
     var payload = buildPayload();
     payload.locked = true;
-    downloadText(JSON.stringify(LockPack.pack(payload)), exportLockedFileName(payload));
-    markExported(payload);
+    return exportArchive(payload, '.istruct-course', LockPack.pack);
+  }
+
+  function parseJson(bytes) {
+    try {
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) {
+      throw new Error('Некорректный JSON.');
+    }
+  }
+
+  function assertPayload(payload) {
+    if (!isValidPayload(payload)) {
+      throw new Error('Файл повреждён или имеет неверный формат: ожидаются поля version, rootId, nodes.');
+    }
+    return payload;
+  }
+
+  // Ключ картинки — хэш содержимого, поэтому подменённая или повреждённая
+  // картинка отбрасывается, а не попадает в общее хранилище под чужим ключом.
+  function readArchive(bytes) {
+    return Zip.read(bytes).then(function (files) {
+      if (!files[ARCHIVE_SCHEME_FILE]) {
+        throw new Error('В архиве нет файла ' + ARCHIVE_SCHEME_FILE + '.');
+      }
+      var payload = assertPayload(parseJson(files[ARCHIVE_SCHEME_FILE]));
+      var names = Object.keys(files).filter(function (name) {
+        return name.indexOf(ARCHIVE_IMAGES_DIR) === 0 && name !== ARCHIVE_IMAGES_DIR;
+      });
+      return Promise.all(names.map(function (name) {
+        // Копия: иначе в базу записался бы весь буфер архива.
+        return Images.makeRecord(files[name].slice()).then(function (record) {
+          var id = name.slice(ARCHIVE_IMAGES_DIR.length).split('.')[0];
+          return record && record.id === id ? record : null;
+        });
+      })).then(function (records) {
+        var images = records.filter(Boolean);
+        return { payload: payload, images: images, damaged: names.length - images.length };
+      });
+    });
+  }
+
+  // Формат определяется по содержимому, а не по расширению файла.
+  function parseSchemeFile(bytes) {
+    if (LockPack.isPacked(bytes)) {
+      return readArchive(LockPack.unpack(bytes)).then(function (parsed) {
+        parsed.payload.locked = true;
+        return parsed;
+      });
+    }
+    if (Zip.isZip(bytes)) {
+      return readArchive(bytes);
+    }
+    var payload = parseJson(bytes);
+    if (LockPack.isPackedV1(payload)) {
+      payload = assertPayload(LockPack.unpackV1(payload));
+      payload.locked = true;
+    }
+    return Promise.resolve({ payload: assertPayload(payload), images: [], damaged: 0 });
   }
 
   /**
-   * Разбирает текст файла в payload схемы — общая точка для всех путей импорта
-   * (importJSON/importAsNewScheme/importIntoScheme). Понимает обычный JSON
-   * схемы и конверт «Экспортировать курс» (lockPack.js); payload из конверта
-   * всегда получает locked: true. При ошибке показывает alert и возвращает null.
+   * Читает файл схемы — общая точка для всех путей импорта (importJSON/
+   * importAsNewScheme/importIntoScheme): JSON, .istruct, защищённый файл.
+   * Картинки записываются сразу: если пользователь отменит импорт, их удалит
+   * collectUnusedImages. Promise<payload>; ошибка — с текстом для пользователя.
    */
-  function parseSchemeFile(text) {
-    var parsed;
-    try {
-      parsed = JSON.parse(text);
-    } catch (e) {
-      alert('Не удалось прочитать файл: некорректный JSON.');
-      return null;
-    }
+  function readSchemeFile(file) {
+    return file.arrayBuffer().then(function (buffer) {
+      return parseSchemeFile(new Uint8Array(buffer));
+    }).then(function (parsed) {
+      return putImages(parsed.images).then(function () {
+        return Images.internalize(parsed.payload);
+      }).then(function () {
+        if (parsed.damaged) {
+          alert('Повреждённых изображений в файле: ' + parsed.damaged + '. Схема загрузится без них.');
+        }
+        return parsed.payload;
+      });
+    });
+  }
 
-    var payload = parsed;
-    if (LockPack.isPacked(parsed)) {
-      var unpacked = LockPack.unpack(parsed);
-      if (!unpacked.ok) {
-        alert(unpacked.reason);
-        return null;
-      }
-      payload = unpacked.payload;
-    }
-
-    if (!isValidPayload(payload)) {
-      alert('Файл повреждён или имеет неверный формат: ожидаются поля version, rootId, nodes.');
-      return null;
-    }
-    if (payload !== parsed) {
-      payload.locked = true;
-    }
-    return payload;
+  function handleImportError(e) {
+    console.error('Не удалось загрузить файл', e);
+    alert('Не удалось загрузить файл. ' + (e.name === 'QuotaExceededError'
+      ? 'Закончилось место в хранилище браузера.'
+      : e.message));
   }
 
   /**
@@ -898,13 +1109,7 @@ var Storage = (function () {
       return;
     }
 
-    var reader = new FileReader();
-    reader.onload = function (event) {
-      var payload = parseSchemeFile(event.target.result);
-      if (!payload) {
-        return;
-      }
-
+    readSchemeFile(file).then(function (payload) {
       var activeId = getActiveId();
       var mode = chooseImportMode(payload, currentLocked, getSchemeName(activeId));
       if (mode === 'cancel') {
@@ -916,18 +1121,13 @@ var Storage = (function () {
         }
       };
       if (mode === 'copy') {
-        addAsNewScheme(payload).then(loadScheme).then(done);
-        return;
+        return addAsNewScheme(payload).then(loadScheme).then(done);
       }
       Model.setState({ rootId: payload.rootId, nodes: payload.nodes });
       currentPan = extractPan(payload);
       currentLocked = extractLocked(payload);
-      saveImmediate().then(done);
-    };
-    reader.onerror = function () {
-      alert('Ошибка чтения файла.');
-    };
-    reader.readAsText(file);
+      return saveImmediate().then(done);
+    }).catch(handleImportError);
   }
 
   /**
@@ -944,23 +1144,11 @@ var Storage = (function () {
       return;
     }
 
-    var reader = new FileReader();
-    reader.onload = function (event) {
-      var payload = parseSchemeFile(event.target.result);
-      if (!payload) {
-        return;
+    readSchemeFile(file).then(addAsNewScheme).then(function (id) {
+      if (typeof onSuccess === 'function') {
+        onSuccess(id);
       }
-
-      addAsNewScheme(payload).then(function (id) {
-        if (typeof onSuccess === 'function') {
-          onSuccess(id);
-        }
-      });
-    };
-    reader.onerror = function () {
-      alert('Ошибка чтения файла.');
-    };
-    reader.readAsText(file);
+    }).catch(handleImportError);
   }
 
   // Регистрирует payload как новую схему и делает её активной (одна транзакция).
@@ -1005,6 +1193,8 @@ var Storage = (function () {
   // активную схему — это забота вызывающего (см. switchScheme/loadScheme).
   function applyScheme(db, id) {
     return readSchemeRecord(db, id).then(function (payload) {
+      return payload && upgradeImages(db, id, payload);
+    }).then(function (payload) {
       if (!payload) {
         return false;
       }
@@ -1132,7 +1322,8 @@ var Storage = (function () {
 
     // Удаление payload и записи индекса — одной транзакцией, чтобы не
     // оставить «схему-призрак» в индексе при сбое.
-    return openDb().then(function (db) {
+    // Учёт картинок до и после: так отсрочка отсчитывается от удаления схемы.
+    return collectUnusedImages(false).then(openDb).then(function (db) {
       return runTx(db, [SCHEMES_STORE, META_STORE], 'readwrite', function (tx) {
         tx.objectStore(SCHEMES_STORE).delete(id);
         tx.objectStore(META_STORE).put({
@@ -1143,6 +1334,7 @@ var Storage = (function () {
         });
       });
     }).then(function () {
+      collectUnusedImages(false);
       return { deleted: true, wasActive: wasActive, newActiveId: newActiveId };
     }).catch(function (e) {
       handleWriteError(e, 'удаление схемы');
@@ -1169,14 +1361,8 @@ var Storage = (function () {
       return;
     }
 
-    var reader = new FileReader();
-    reader.onload = function (event) {
-      var payload = parseSchemeFile(event.target.result);
-      if (!payload) {
-        return;
-      }
-
-      openDb().then(function (db) {
+    readSchemeFile(file).then(function (payload) {
+      return openDb().then(function (db) {
         return readSchemeRecord(db, id).then(function (target) {
           var mode = chooseImportMode(payload, extractLocked(target), getSchemeName(id));
           if (mode === 'cancel') {
@@ -1201,14 +1387,8 @@ var Storage = (function () {
             }
           });
         });
-      }).catch(function (e) {
-        handleWriteError(e, 'схему');
       });
-    };
-    reader.onerror = function () {
-      alert('Ошибка чтения файла.');
-    };
-    reader.readAsText(file);
+    }).catch(handleImportError);
   }
 
   /* ======================== Квота и persistence =========================== */
@@ -1268,7 +1448,11 @@ var Storage = (function () {
     saveImmediate: saveImmediate,
     flush: flush,
     exportJSON: exportJSON,
+    exportWithImages: exportWithImages,
     exportLocked: exportLocked,
+    putImages: putImages,
+    getImages: getImages,
+    collectUnusedImages: collectUnusedImages,
     getLocked: getLocked,
     importJSON: importJSON,
     importAsNewScheme: importAsNewScheme,

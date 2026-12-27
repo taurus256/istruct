@@ -80,7 +80,16 @@ var Popups = {
       { type: 'menuitem', action: 'scheme_zoom_out' },
       { type: 'separator' },
       { type: 'menuitem', action: 'scheme_export' },
+      { type: 'menuitem', action: 'scheme_export_images' },
       { type: 'menuitem', action: 'scheme_export_locked' }
+    ]
+  },
+
+  // Меню кнопки «Вставить изображение» в редакторе текста узла (notes.js).
+  noteImage: {
+    items: [
+      { type: 'menuitem', action: 'note_image_file' },
+      { type: 'menuitem', action: 'note_image_url' }
     ]
   }
 };

@@ -25,8 +25,14 @@ var Markdown = (function () {
 
   // Инлайновые Markdown-конструкции внутри одной строки → HTML.
   // Порядок важен: сначала экранируем спецсимволы, затем восстанавливаем
-  // разрешённый <u>, затем изображения/ссылки, затем bold/italic.
+  // разрешённый <u>, затем изображения/ссылки, затем bold/italic. Теги с адресами
+  // спрятаны за плейсхолдеры: иначе «_» и «*» в URL стали бы курсивом.
   function inline(text) {
+    var protectedTags = [];
+    function protect(html) {
+      protectedTags.push(html);
+      return '\u0000P' + (protectedTags.length - 1) + '\u0000';
+    }
     var s = escapeHtml(text);
 
     // Разрешённый inline-HTML <u>...</u> (в escapeHtml он стал &lt;u&gt;).
@@ -34,11 +40,11 @@ var Markdown = (function () {
 
     // Изображения ![alt](url) — раньше ссылок, т.к. синтаксис пересекается.
     s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function (m, alt, url) {
-      return '<img src="' + url + '" alt="' + alt + '">';
+      return protect(Images.html(alt, url));
     });
     // Ссылки [text](url)
     s = s.replace(/\[([^\]]*)\]\(([^)]+)\)/g, function (m, txt, url) {
-      return '<a href="' + url + '" target="_blank" rel="noopener">' + txt + '</a>';
+      return protect('<a href="' + url + '" target="_blank" rel="noopener">') + txt + '</a>';
     });
 
     // Полужирный **x** или __x__
@@ -48,7 +54,9 @@ var Markdown = (function () {
     s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
     s = s.replace(/_([^_]+)_/g, '<em>$1</em>');
 
-    return s;
+    return s.replace(/\u0000P(\d+)\u0000/g, function (m, index) {
+      return protectedTags[index];
+    });
   }
 
   // Markdown → HTML. Построчно: заголовки, списки в <ul>/<ol>, прочие

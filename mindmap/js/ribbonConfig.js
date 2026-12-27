@@ -109,6 +109,7 @@ var RibbonConfig = {
           content: [
             { type: 'button', action: 'scheme_import' },
             { type: 'button', action: 'scheme_export' },
+            { type: 'button', action: 'scheme_export_images' },
             { type: 'button', action: 'scheme_export_locked' },
             { type: 'button', action: 'scheme_clear' }
           ]
