@@ -573,141 +573,15 @@ var Notes = (function () {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  // Инлайновые Markdown-конструкции внутри одной строки → HTML.
-  // Порядок важен: сначала экранируем спецсимволы, затем восстанавливаем
-  // разрешённый <u>, затем изображения/ссылки (ЗАЩИЩЁННЫЕ плейсхолдерами, чтобы
-  // их href/src не попадал под последующий bold/italic-regex), затем bold/italic,
-  // в самом конце восстанавливаем плейсхолдеры на готовый HTML ссылок/картинок.
-  //
-  // Зачем это нужно (багфикс): без защиты строка вида "[test](http://link_to_site)"
-  // после вставки <a href="http://link_to_site"> обрабатывалась целиком как
-  // обычная строка последующим regexом курсива /_([^_]+)_/ — он случайно находил
-  // "_to_" внутри самого URL (внутри href) и ломал href на <em>-тег. Плейсхолдеры не
-  // содержат ни "*", ни "_", поэтому bold/italic regex их гарантированно не затронут.
-  function inlineMdToHtml(text) {
-    var s = escapeHtml(text);
-
-    // Разрешённый inline-HTML <u>...</u> (в escapeHtml он стал &lt;u&gt;).
-    s = s.replace(/&lt;u&gt;/g, '<u>').replace(/&lt;\/u&gt;/g, '</u>');
-
-    var protectedFragments = [];
-    function protect(html) {
-      var token = '\u0000P' + protectedFragments.length + '\u0000';
-      protectedFragments.push(html);
-      return token;
-    }
-
-    // Изображения ![alt](url) — раньше ссылок, т.к. синтаксис пересекается.
-    // Сразу прячем HTML за плейсхолдер — URL внутри src никогда не попадёт под bold/italic.
-    s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function (m, alt, url) {
-      return protect(Images.html(alt, url));
-    });
-    // Ссылки [text](url) — аналогично защищаем плейсхолдером.
-    s = s.replace(/\[([^\]]*)\]\(([^)]+)\)/g, function (m, txt, url) {
-      return protect('<a href="' + url + '">' + txt + '</a>');
-    });
-
-    // Полужирный **x** или __x__ — безопасно, плейсхолдеры выше не содержат * или _.
-    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
-    // Курсив *x* или _x_
-    s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-    s = s.replace(/_([^_]+)_/g, '<em>$1</em>');
-
-    // Восстанавливаем защищённые ссылки/картинки последними — их href/src никогда не
-    // проходили через bold/italic-regex выше.
-    s = s.replace(/\u0000P(\d+)\u0000/g, function (m, idx) {
-      return protectedFragments[idx];
-    });
-
-    return s;
-  }
-
-  // Markdown → HTML (для визуального редактора). Построчно: списки в <ul>/<ol>,
-  // прочие непустые строки — в <p>. Пустые строки разделяют блоки.
   // Ссылающийся CSS-класс для блока-цитаты: тот же визуальный стиль (жёлтый
   // акцентный блок), что и в панели справки (см. .help-callout в layout.css/help.js).
-  var QUOTE_BLOCK_CLASS = 'help-callout';
+  // В тулбаре редактора кнопки для цитаты нет — блок мог прийти извне, из JSON.
+  // Клик по ссылке в редакторе открывает её сам (обработчик выше), поэтому
+  // атрибуты открытия в новой вкладке ему не нужны.
+  var NOTE_MARKDOWN = { quoteBlockClass: 'help-callout', openLinksInNewTab: false };
 
-  // Markdown → HTML (для визуального редактора). Построчно: списки в <ul>/<ol>,
-  // прочие непустые строки — в <p>. Пустые строки разделяют блоки.
-  //
-  // Блок-цитата (```...```, тройные обратные кавычки) — в тулбаре редактора
-  // кнопки для её создания НЕТ, но если такой блок пришёл извне (например, из
-  // импортированного JSON от внешнего LLM-агента), рендерим его как акцентный
-  // блок. Содержимое внутри ЦИТАТЫ НЕ проходит через inlineMdToHtml (только
-  // escapeHtml) — markdown-разметка внутри цитаты намеренно отключена.
   function mdToHtml(md) {
-    var lines = String(md).replace(/\r\n/g, '\n').split('\n');
-    var html = [];
-    var listType = null; // 'ul' | 'ol' | null
-    var inCodeFence = false;
-    var codeFenceLines = [];
-
-    function closeList() {
-      if (listType) {
-        html.push('</' + listType + '>');
-        listType = null;
-      }
-    }
-
-    // Рендерит накопленные строки цитаты без инлайн-markdown, экранированными,
-    // с <br> вместо переносов строк (это единый <div>, не отдельные <p> на каждую строку).
-    function flushCodeFence() {
-      var escaped = codeFenceLines.map(function (l) { return escapeHtml(l); }).join('<br>');
-      html.push('<div class="' + QUOTE_BLOCK_CLASS + '">' + escaped + '</div>');
-      codeFenceLines = [];
-    }
-
-    lines.forEach(function (line) {
-      // После открывающих ``` может идти название языка (```python, ```js и т.п.) —
-      // оно допускается регулярным выражением, но игнорируется (подсветки синтаксиса нет).
-      var isFenceMarker = /^\s*```\s*\S*\s*$/.test(line);
-
-      if (isFenceMarker) {
-        if (inCodeFence) {
-          flushCodeFence();
-          inCodeFence = false;
-        } else {
-          closeList(); // на всякий случай закрываем открытый список перед цитатой
-          inCodeFence = true;
-        }
-        return; // сама строка-маркер ``` не попадает в вывод
-      }
-
-      if (inCodeFence) {
-        codeFenceLines.push(line); // копим сырые строки, НЕ обрабатывая markdown
-        return;
-      }
-
-      var headingMatch = /^\s*(#{1,6})\s+(.*)$/.exec(line);
-      var ulMatch = /^\s*[-*]\s+(.*)$/.exec(line);
-      var olMatch = /^\s*\d+\.\s+(.*)$/.exec(line);
-
-      if (headingMatch) {
-        closeList();
-        var level = headingMatch[1].length; // количество '#' = уровень h1..h6
-        html.push('<h' + level + '>' + inlineMdToHtml(headingMatch[2]) + '</h' + level + '>');
-      } else if (ulMatch) {
-        if (listType !== 'ul') { closeList(); html.push('<ul>'); listType = 'ul'; }
-        html.push('<li>' + inlineMdToHtml(ulMatch[1]) + '</li>');
-      } else if (olMatch) {
-        if (listType !== 'ol') { closeList(); html.push('<ol>'); listType = 'ol'; }
-        html.push('<li>' + inlineMdToHtml(olMatch[1]) + '</li>');
-      } else if (line.trim() === '') {
-        closeList();
-      } else {
-        closeList();
-        html.push('<p>' + inlineMdToHtml(line) + '</p>');
-      }
-    });
-    closeList();
-    if (inCodeFence) {
-      // Не закрыт до конца документа — всё равно рендерим накопленное, без ошибки.
-      flushCodeFence();
-    }
-
-    return html.join('');
+    return Markdown.toHtml(md, NOTE_MARKDOWN);
   }
 
   // HTML → Markdown (сериализация визуального редактора). Обходим DOM-дерево
