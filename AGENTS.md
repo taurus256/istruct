@@ -9,6 +9,7 @@
 - `mindmap/` — самостоятельное веб-приложение mind map: чистые HTML/CSS/JS без фреймворков и сборки. Данные схем хранятся в IndexedDB, поэтому запускать нужно через статический сервер (`http://localhost:8000`); `file://` остаётся совместимым режимом (без PWA-манифеста и `navigator.storage`).
   - `mindmap/js/nodeTypes.js → model.js → storage.js → dragdrop.js → render.js → pan.js → app.js` — порядок подключения `<script>` в `index.html` строго фиксирован: каждый следующий файл использует объекты, объявленные предыдущими. **Никогда не меняйте порядок и не переводите на ES-модули без явного запроса.**
   - `mindmap/css/layout.css` — структура/раскладка, `mindmap/css/theme.css` — визуальное оформление.
+- `figma/design-system/` — локальный dev-плагин Figma, генерирующий страницу дизайн-системы из `mindmap/css/theme.css` (переменные Light/Dark, стили, компоненты). Токены вшиты в `code.js` и обновляются `node figma/design-system/sync-tokens.mjs` — см. `figma/design-system/README.md`.
 
 ## Сборка, запуск, тестирование
 

@@ -1132,7 +1132,7 @@ var Render = (function () {
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'node__btn ' + modifier;
-    btn.title = title || action.name;
+    btn.title = action.tooltip || title || action.name;
     btn.innerHTML = '<img src="' + (action.smallicon || action.icon) + '" alt="">';
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -1166,7 +1166,7 @@ var Render = (function () {
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'node__btn node__btn--note-test';
-    btn.title = hasTest ? 'Открыть тест' : 'Показать текст';
+    btn.title = getAction(actionId).tooltip || (hasTest ? 'Открыть тест' : 'Показать текст');
     btn.innerHTML = '<img src="assets/icons/small/content.svg" alt="">';
     btn.addEventListener('click', function (e) {
       e.stopPropagation();

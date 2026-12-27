@@ -81,6 +81,9 @@ var RibbonRenderer = (function () {
     btn.type = 'button';
     btn.className = 'ribbon-btn';
     btn.dataset.action = item.action;
+    if (action.tooltip) {
+      btn.title = action.tooltip;
+    }
     btn.appendChild(createIconEl(action));
     var label = document.createElement('span');
     label.className = 'ribbon-btn__label';
@@ -95,6 +98,9 @@ var RibbonRenderer = (function () {
     btn.type = 'button';
     btn.className = 'ribbon-small-btn';
     btn.dataset.action = item.action;
+    if (action.tooltip) {
+      btn.title = action.tooltip;
+    }
     var icon = document.createElement('span');
     icon.className = 'ribbon-small-btn__icon';
     var img = document.createElement('img');
