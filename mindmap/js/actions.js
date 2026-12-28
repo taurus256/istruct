@@ -39,9 +39,9 @@ var Actions = [
   { id: 'scheme_import', name: 'Загрузить из файла', icon: 'assets/icons/arrow-down.svg', smallicon: 'assets/icons/small/import-json.svg', lockedAvailable: true },
   { id: 'scheme_export', name: 'Сохранить в файл', icon: 'assets/icons/arrow-up.svg', smallicon: 'assets/icons/small/export-json.svg' },
   // Без lockedAvailable, как и scheme_export: архив открыл бы содержимое защищённой схемы.
-  { id: 'scheme_export_images', name: 'Сохранить с изображениями', icon: 'assets/icons/export-images.svg', smallicon: 'assets/icons/small/export-images.svg' },
-  { id: 'scheme_export_locked', name: 'Сохранить с защитой', icon: 'assets/icons/export_locked.svg', smallicon: 'assets/icons/small/export_locked.svg', lockedAvailable: true },
-  { id: 'scheme_export_word', name: 'Документ Word', icon: 'assets/icons/export-word.svg', target: 'nodeOrRoot', lockedAvailable: true },
+  { id: 'scheme_export_images', name: 'Сохранить архив', icon: 'assets/icons/export-images.svg', smallicon: 'assets/icons/small/export-images.svg', tooltip:"Сохраняет схему с изображениями в архиве" },
+  { id: 'scheme_export_locked', name: 'Сохранить архив с защитой', icon: 'assets/icons/export_locked.svg', smallicon: 'assets/icons/small/export_locked.svg', lockedAvailable: true, tooltip:"Сохраняет схему с изображениями в архиве с ограниченными возможностями редактирования"  },
+  { id: 'scheme_export_word', name: 'Документ Word', icon: 'assets/icons/export-word.svg', target: 'nodeOrRoot', lockedAvailable: true, tooltip:"Сохраняет данные схемы или выделенного узла как документ Word" },
   { id: 'scheme_clear', name: 'Очистить', icon: 'assets/icons/eracer.svg' },
   { id: 'node_add_text', name: 'Текст', icon: 'assets/icons/type.svg', iconNeutral: true, target: 'nodeOrRoot' },
   { id: 'node_add_test', name: 'Тест', icon: 'assets/icons/test.svg', target: 'nodeOrRoot' },

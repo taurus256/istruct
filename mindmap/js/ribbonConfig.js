@@ -126,7 +126,7 @@ var RibbonConfig = {
       name: 'Настройки',
       groups: [
         {
-          name: 'Узлы',
+          name: 'Отображение узлов',
           content: [
             { type: 'button', action: 'view_node_panels' },
             { type: 'button', action: 'view_node_comments' }
